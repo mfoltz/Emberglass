@@ -41,6 +41,63 @@ internal sealed class CustomPrefabManifestStore
         _manifestPath = manifestPath;
     }
 
+    public bool TryLoad(out CustomPrefabManifest manifest, out string reason)
+    {
+        manifest = null;
+        try
+        {
+            string json = File.ReadAllText(_manifestPath);
+            using JsonDocument document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || !document.RootElement.TryGetProperty(nameof(CustomPrefabManifest.Entries), out JsonElement entries)
+                || entries.ValueKind != JsonValueKind.Array)
+            {
+                throw new JsonException("Manifest must contain an Entries array.");
+            }
+
+            CustomPrefabManifest loaded = JsonSerializer.Deserialize<CustomPrefabManifest>(json, JsonOptions);
+            if (loaded?.Entries == null || loaded.Entries.Any(entry => entry == null))
+            {
+                throw new JsonException("Manifest and its entries must not be null.");
+            }
+
+            HashSet<int> generatedIds = [];
+            foreach (CustomPrefabManifestEntry entry in loaded.Entries)
+            {
+                if (string.IsNullOrWhiteSpace(entry.ProviderId)
+                    || string.IsNullOrWhiteSpace(entry.GeneratedAssetName)
+                    || !Guid.TryParseExact(entry.GeneratedAssetGuid, "N", out _)
+                    || !Enum.IsDefined(typeof(CustomPrefabCleanupPolicy), entry.CleanupPolicy)
+                    || !generatedIds.Add(entry.GeneratedPrefabGuid))
+                {
+                    throw new JsonException("Manifest contains an invalid or duplicate cleanup identity.");
+                }
+
+                CustomPrefabIds expected = CustomPrefabIds.Create(entry.ProviderId, entry.SourcePrefabGuid, entry.GeneratedAssetName);
+                if (entry.GeneratedPrefabGuid != expected.GeneratedPrefabGuid
+                    || !string.Equals(entry.GeneratedAssetGuid, expected.GeneratedAssetGuid, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new JsonException("Manifest cleanup identity does not match deterministic Emberglass ids.");
+                }
+            }
+
+            manifest = loaded;
+            reason = "loaded";
+            return true;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            manifest = new();
+            reason = "missing";
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            reason = $"manifest load blocked; path={_manifestPath}, error={ex.GetType().Name}: {ex.Message}";
+            return false;
+        }
+    }
+
     public CustomPrefabManifest Load()
     {
         try

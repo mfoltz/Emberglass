@@ -190,7 +190,7 @@ internal sealed class CustomPrefabRegistrar
         registerPrefabEntity.Write(registerPrefab);
         registerPrefabEntity.Write(registerPrefabEvent);
 
-        prefabCollectionSystem.RegisterPrefabs();
+        OwnedPrefabStartup.RegisterExplicitly(prefabCollectionSystem);
         reason = "registered";
         string runtimeSide = VWorld.IsClient ? "client mirror" : "server";
         VWorld.Log.LogInfo($"[CustomPrefabs] Registered {runtimeSide} prefab clone; provider={registration.ProviderId}, sourcePrefabGuid={registration.SourcePrefabGuid}, generatedPrefabGuid={registration.GeneratedPrefabGuid}, generatedAssetName={registration.GeneratedAssetName}.");
