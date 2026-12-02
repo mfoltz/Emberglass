@@ -44,6 +44,23 @@ Bloodcraft is the current concrete CI precedent for Thunderstore publication. It
 7. Create a GitHub Release artifact from the same commit and binary hash intended for public release.
 8. Publish to Thunderstore from the existing GitHub Release artifact through a manual CI workflow, not from an ad hoc local upload.
 
+## 0.5.0 Stone fresh-install qualification
+
+The private rehearsal qualified one same-host Windows server and client on V Rising `1.1.15.101082`. Both used the core from `Emberglass-0.5.0.zip`. The matching Stone consumer was a separate server-only DLL.
+
+| Tested artifact | SHA-256 |
+| --- | --- |
+| `Emberglass-0.5.0.zip` | `2CD258BDFC5A1C1B359838926C8C4754CECF4D4B9E19651A9C9FDBA821B19831` |
+| Packaged `Emberglass.dll` | `2AA23423E0D065ECD191B798E976BABE1727B407914AC80CCAEA235722D55604` |
+| Separate `StoneConsumer.dll` | `5324B2CE5DC28EC6AE854379667BFEAD92668BB8AEB7B1197E2F3803D7DE1CCB` |
+
+1. **Pair with Stone off.** Two fresh keyless profiles connected once on the disposable stock world `FirstContact` and completed the authenticated handshake. After both processes exited, the client had exactly one persisted pin matching the server's trust ID, full public key and SHA-256 fingerprint.
+2. **Enable Stone and load the saved item.** Copies of those paired profiles used the normal Stone configuration and a disposable copy of the Stone1 save (SHA-256 `81F59CB129374D3DE28C3A5B5D20A7538D13ECF8A3E504F14CF5E5F981625AED`). On one server-first 600/0 boot, both server pre-read checks passed. The client matched Stone index `1049` and the stock session before first Receive. Mitch confirmed exactly one saved Stone in slot 12 with the stock icon, name and tooltip description. The run recorded zero saves, regrants or retries. After owned exit, the runner verified restoration of all 69 original profile files and both loader logs before releasing all three locks.
+
+The pairing closeout SHA-256 is `83469658399B2FACED84999F0D4636D9F31136EC62D2572C2A4D9D320DC803BD`. The Stone1 boot closeout binds that pairing receipt and has SHA-256 `B712AB872A902336388F4A366E25C81E5BD0047DBBE47AEF50B030563B571852`.
+
+**Migration of existing declarations and planned uninstall remain unqualified for 0.5.0.** Keep an enrolled world's verified backup, matching core, consumer, profiles and declaration together for recovery. See the [Stone configuration and rollback instructions](stone-startup-integration.md).
+
 ## Publication policy
 
 - The public release promise is the networking beta centered on `VNetwork`.

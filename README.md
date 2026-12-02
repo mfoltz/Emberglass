@@ -13,6 +13,14 @@ The beta is being prepared for [Thunderstore][thunderstore] and GitHub Releases 
 
 For this beta, `VNetwork` is the headline stable public surface. Other APIs remain useful, but consumers should treat them according to the stability labels in the API inventory instead of assuming the whole assembly has the same release promise.
 
+## Optional Stone play profile
+
+Stone defaults to off on both endpoints. On the pinned Windows build, pair the server and client on a disposable stock world first. The Stone profile uses a same-host, server-first connection.
+
+For a fresh opt-in, install the matching Stone consumer separately on the server only. In the normal Emberglass config (`BepInEx/config/io.zfolmt.Emberglass.cfg`), set `[ManagedPrefabs]` to `Profile = stone-consumer-v1` and `TargetConsumer = io.zfolmt.stone-consumer` on the server. Set `Profile = stone-item-v1` on the paired client. The server profile requires a plugin directory containing only Emberglass and the matching consumer DLL.
+
+Back up the world, both profiles, trust files and matching declaration before opt-in. This candidate supports play only. To recover, restore the matching installation and profiles or the verified backup. Keep a 0.4.0 world and its declaration together with its original core and consumer. Migration and planned uninstall on 0.5.0 still require qualification.
+
 ## Networking Beta
 
 `VNetwork` lets mods register typed packets by direction and send them between client and server without owning a custom chat-message transport. The supported beta surface includes packet registration, send helpers, ready events, and request/response helpers. Prefer the callback request API for Unity, IL2CPP, and ECS-facing code because callbacks are explicitly routed through the main-thread invoker; the `SendRequestAsync` task API remains available for compatibility and completes through the main-thread invoker when one is available.

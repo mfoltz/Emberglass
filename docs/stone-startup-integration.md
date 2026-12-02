@@ -4,9 +4,9 @@ Stone defaults to off when the config file or its managed profile setting is abs
 Pair the pinned Windows server and client on a disposable stock world with Stone off. Both endpoints need their ordinary handshake trust files before opting in.
 This integration uses the same-host, server-first index exchange. The server publishes the signed index after the loader returns. The client compares its local index and stock session before first Receive.
 
-For offline integration and a future disposable boot, the server play profile is
+The server play profile for the qualified fresh install is
 `stone-consumer-v1` with `TargetConsumer = io.zfolmt.stone-consumer` under `[ManagedPrefabs]` in `BepInEx/config/io.zfolmt.Emberglass.cfg`. Install the matching consumer on the server only. The paired client uses `Profile = stone-item-v1` under the same section. A missing provider, invalid config, or conflicting declaration refuses protected startup.
 
 Retain the original save, profiles, trust files, matching core and consumer, and declaration as a rollback set. The declaration includes the core module version ID. An older declaration must refuse on this build. Preserve it with its backup. A separately qualified migration is required before upgrading an enrolled world. To recover, restore the matching installation and profile or return to the verified backup.
 
-This integration exposes play profiles only. Use the previously qualified matching package and a disposable backup for planned uninstall. This build has offline verification only.
+This integration exposes play profiles only. The 0.5.0 fresh-install rehearsal verified pairing and a save-free Stone1 boot. Migration of existing declarations and planned uninstall remain unqualified for 0.5.0. The [release guide](release.md#050-stone-fresh-install-qualification) records the exact ZIP and runtime results.

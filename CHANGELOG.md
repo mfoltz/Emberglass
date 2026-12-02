@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.5.0
+
+- Added default-off Stone startup for paired, same-host Windows profiles with the matching server-only consumer.
 
 ## v0.4.0
 
