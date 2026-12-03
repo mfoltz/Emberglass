@@ -10,10 +10,11 @@ namespace Emberglass.CustomPrefabs;
 internal interface IRecipeConsumer { RecipeClaim? LoadedClaim { get; } }
 internal sealed record RecipeClaim(string Consumer, string Profile, string Identity, int Revision, int Source, string Name)
 {
-    internal byte[] Encode()
+    internal byte[] Encode() => Encode(typeof(RetainedConsumer).Module.ModuleVersionId);
+
+    internal byte[] Encode(Guid build)
     {
         var ids = CustomPrefabIds.Create(Identity, Source, Name);
-        var build = typeof(RetainedConsumer).Module.ModuleVersionId;
         var body = FormattableString.Invariant($"1\n{build:N}\n{Consumer}\n{Profile}\n{Identity}\n{Revision}\n{Source}\n{Name}\n{ids.GeneratedPrefabGuid}\n{ids.GeneratedAssetGuid}\n");
         return Encoding.UTF8.GetBytes(body + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body))) + "\n");
     }
@@ -45,27 +46,71 @@ internal static class RetainedConsumer
             throw new InvalidDataException("Unexpected or failed plugin is still installed.");
     }
 
-    internal static void Decide(bool removing, RecipeClaim expected, bool registered, RecipeClaim? declared, string record)
+    internal static bool HasEntry(string path)
+    {
+        try { _ = File.GetAttributes(path); return true; }
+        catch (FileNotFoundException) { return false; }
+    }
+
+    private static void VerifyBytes(string path, byte[] expected, FileShare share = FileShare.Read)
+    {
+        if ((File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+            throw new InvalidDataException("Redirected declaration or rollback file.");
+        using var file = File.Open(path, FileMode.Open, FileAccess.Read, share);
+        if (file.Length != expected.Length)
+            throw new InvalidDataException("Retained declaration length differs.");
+        foreach (byte value in expected)
+            if (file.ReadByte() != value) throw new InvalidDataException("Retained declaration or recipe compatibility differs.");
+        if (file.ReadByte() != -1) throw new InvalidDataException("Retained declaration grew.");
+    }
+
+    private static void WriteNew(string path, byte[] bytes)
+    {
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        file.Write(bytes);
+        file.Flush(true);
+    }
+
+    internal static void VerifyUpgrade(RecipeClaim expected, bool registered, RecipeClaim? declared, string record,
+        string backup, byte[] original, byte[] target, bool migrating, bool removing)
+    {
+        RequireConsumer(expected, registered, declared, removing);
+        string pending = record + ".pending";
+        if (HasEntry(pending)) throw new InvalidDataException("Incomplete declaration upgrade. Restore the verified backup.");
+        if (migrating && !HasEntry(backup))
+        {
+            // Exclude in-place writers through the atomic replacement. CreateNew preserves any prior rollback.
+            VerifyBytes(record, original);
+            using var source = File.Open(record, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            WriteNew(pending, target);
+            VerifyBytes(record, original, FileShare.Read | FileShare.Delete);
+            WriteNew(backup, original);
+            VerifyBytes(backup, original);
+            File.Replace(pending, record, null);
+        }
+        VerifyBytes(backup, original);
+        VerifyBytes(record, target);
+    }
+
+    private static void RequireConsumer(RecipeClaim expected, bool registered, RecipeClaim? declared, bool removing)
     {
         if (removing ? registered || declared != null : !registered || declared != expected)
             throw new InvalidDataException("Consumer declaration disagrees with the selected operation.");
-        var bytes = expected.Encode();
+    }
+
+    internal static void Decide(RecipeClaim expected, bool registered, RecipeClaim? declared, string record, byte[]? removalDeclaration = null)
+    {
+        bool removing = removalDeclaration != null;
+        RequireConsumer(expected, registered, declared, removing);
+        var bytes = removalDeclaration ?? expected.Encode();
         if (!removing && !File.Exists(record))
         {
             var temp = record + ".pending";
-            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                file.Write(declared!.Encode());
-                file.Flush(true);
-            }
+            WriteNew(temp, bytes);
             File.Move(temp, record, false);
         }
-        if (File.Exists(record + ".pending") || File.GetAttributes(record).HasFlag(FileAttributes.ReparsePoint))
+        if (HasEntry(record + ".pending"))
             throw new InvalidDataException("Incomplete or redirected retained declaration.");
-        using var input = File.Open(record, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (input.Length != bytes.Length) throw new InvalidDataException("Retained declaration length differs.");
-        foreach (byte b in bytes)
-            if (input.ReadByte() != b) throw new InvalidDataException("Retained declaration or recipe compatibility differs.");
-        if (input.ReadByte() != -1) throw new InvalidDataException("Retained declaration grew.");
+        VerifyBytes(record, bytes);
     }
 }

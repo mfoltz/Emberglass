@@ -22,4 +22,7 @@
     <ProjectReference Include="..\..\..\Emberglass.csproj" />
     <ProjectReference Include="..\Emberglass.TestStubs\Emberglass.TestStubs.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../../migration-fixtures/*.declaration" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

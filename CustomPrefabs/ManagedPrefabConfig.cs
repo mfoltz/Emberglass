@@ -8,6 +8,8 @@ namespace Emberglass.CustomPrefabs;
 // Both the supervisor and ordinary plugin read the same bounded BepInEx config snapshot.
 internal readonly record struct ManagedPrefabConfig(string Profile, string Digest, RemovalSavePin? RemovalInput = null, string? Consumer = null)
 {
+    internal const string ConsumerRemoval = "stone-consumer-v1-remove";
+    internal const string ConsumerMigration = "stone-consumer-v1-migrate";
     internal const string Off = "off";
     internal const string FileName = "io.zfolmt.Emberglass.cfg";
     private const string Section = "ManagedPrefabs";
@@ -19,8 +21,6 @@ internal readonly record struct ManagedPrefabConfig(string Profile, string Diges
         try { config = Read(path); }
         catch (FileNotFoundException) { return null; }
         catch (DirectoryNotFoundException) { return null; }
-        if (config.RemovalInput != null)
-            throw new InvalidDataException("Planned removal is unavailable in this play-only build.");
         return config.Profile == Off ? null : config;
     }
 
@@ -82,13 +82,14 @@ internal readonly record struct ManagedPrefabConfig(string Profile, string Diges
                 throw new InvalidDataException("managed-prefab-profile");
         }
         RemovalSavePin? pin = hash == null && length == null ? null : RemovalSavePin.Parse(hash, length);
-        bool consumerPlay = profile == "stone-consumer-v1", consumerRemove = profile == "stone-consumer-v1-remove";
-        if (consumerPlay || consumerRemove)
+        bool consumerPlay = profile == "stone-consumer-v1", consumerRemove = profile == ConsumerRemoval;
+        if (consumerPlay || consumerRemove || profile == ConsumerMigration)
         {
             if (consumer != "io.zfolmt.stone-consumer" || consumerRemove != (pin != null))
                 throw new InvalidDataException("Set TargetConsumer to the installed declaration owner. Planned removal requires both verified backup pins.");
         }
-        else if (consumer != null) throw new InvalidDataException("TargetConsumer requires an explicit consumer profile.");
+        else if (consumer != null || pin != null)
+            throw new InvalidDataException("Consumer settings and removal pins require an explicit consumer profile.");
         return new(profile ?? Off, Convert.ToHexString(SHA256.HashData(bytes)), pin, consumer);
     }
 }

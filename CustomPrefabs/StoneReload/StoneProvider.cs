@@ -10,6 +10,8 @@ internal sealed partial record ManagedPrefabProvider
     {
         providers.Add(StoneIdentity.Profile, new(ArmStoneServer, ArmStoneClient));
         providers.Add("stone-consumer-v1", new(ArmConsumer, RejectConsumerClient));
+        providers.Add(ManagedPrefabConfig.ConsumerRemoval, new(ArmConsumer, RejectConsumerClient));
+        providers.Add(ManagedPrefabConfig.ConsumerMigration, new(ArmConsumer, RejectConsumerClient));
     }
 
     private static void RejectConsumerClient() => throw new InvalidOperationException("The Stone consumer profile is server-only.");

@@ -32,7 +32,7 @@ internal static partial class StoneServer
             RetainedConsumer.VerifyInstallation(Paths.PluginPath, core, consumer);
             var expected = new RecipeClaim(id, StoneIdentity.Profile, "emberglass.stone.server-check", 1, StoneIdentity.SourceGuid, StoneIdentity.AssetName);
             host.Charge();
-            RetainedConsumer.Decide(config.RemovalInput != null, expected, registered, claim,
+            StoneIdentity.CheckDeclaration(config.Profile, expected, registered, claim,
                 Path.Combine(Paths.ConfigPath, "Emberglass.StoneConsumer.declaration"));
             consumerVerified = true;
             Plugin.Logger.LogInfo(config.RemovalInput == null ? "Stone consumer declaration retained and verified." : "Planned Stone consumer absence and retained declaration verified.");

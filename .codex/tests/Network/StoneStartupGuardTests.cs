@@ -30,11 +30,11 @@ public sealed class StoneStartupGuardTests
     }
 
     [Fact]
-    public void OnlyPlayProfilesAreRegistered()
+    public void RemovalProfileIsServerOnly()
     {
         Assert.NotNull(ManagedPrefabProvider.Require("stone-item-v1"));
         Assert.NotNull(ManagedPrefabProvider.Require("stone-consumer-v1"));
-        Assert.Throws<InvalidDataException>(() => ManagedPrefabProvider.Require("stone-consumer-v1-remove"));
+        Assert.Throws<InvalidOperationException>(() => ManagedPrefabProvider.Require(ManagedPrefabConfig.ConsumerRemoval).ArmClient());
         Assert.Throws<InvalidDataException>(() => ManagedPrefabProvider.Require("uninstalled"));
         Assert.Throws<InvalidDataException>(() => ManagedPrefabConfig.Parse(Encoding.UTF8.GetBytes(
             "[ManagedPrefabs]\nProfile = off\nProfile = stone-item-v1")));
@@ -69,14 +69,95 @@ public sealed class StoneStartupGuardTests
             var stale = body + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(body))) + "\n";
             File.WriteAllText(path, stale);
             Assert.Equal(claim.Encode().Length, Encoding.UTF8.GetByteCount(stale));
-            var refusal = Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(false, claim, true, claim, path));
+            var refusal = Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(claim, true, claim, path));
             Assert.Contains("recipe compatibility differs", refusal.Message);
             Assert.Equal(stale, File.ReadAllText(path));
 
             File.WriteAllBytes(path, claim.Encode());
-            RetainedConsumer.Decide(false, claim, true, claim, path);
+            RetainedConsumer.Decide(claim, true, claim, path);
         }
         finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData("off", "")]
+    [InlineData("stone-item-v1", "")]
+    [InlineData("stone-consumer-v1", "TargetConsumer = io.zfolmt.stone-consumer")]
+    public void RemovalPinsRequireExplicitUninstall(string profile, string consumer)
+    {
+        var config = $"[ManagedPrefabs]\nProfile = {profile}\n{consumer}\nRemovalSaveSHA256 = {new string('A', 64)}\nRemovalSaveLength = 42";
+        Assert.Throws<InvalidDataException>(() => ManagedPrefabConfig.Parse(Encoding.UTF8.GetBytes(config)));
+    }
+
+    [Fact]
+    public void ExplicitRemovalRequiresPinsAndTheEnrolledConsumer()
+    {
+        const string prefix = "[ManagedPrefabs]\nProfile = stone-consumer-v1-remove\nTargetConsumer = ";
+        const string owner = "io.zfolmt.stone-consumer";
+        string pins = $"\nRemovalSaveSHA256 = {new string('A', 64)}\nRemovalSaveLength = 42";
+        string path = Path.GetTempFileName();
+        try
+        {
+            foreach (string invalid in new[] { prefix + owner, prefix + "other" + pins })
+            {
+                File.WriteAllText(path, invalid);
+                Assert.Throws<InvalidDataException>(() => ManagedPrefabConfig.ReadEnabled(path));
+            }
+            File.WriteAllText(path, prefix + owner + pins);
+            var config = ManagedPrefabConfig.ReadEnabled(path)!.Value;
+            Assert.Equal(ManagedPrefabConfig.ConsumerRemoval, config.Profile);
+            Assert.Equal(42, config.RemovalInput!.Length);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void FailedConsumerOnDiskCannotLookAbsent()
+    {
+        string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string core = Path.Combine(root, "Emberglass.dll");
+        string consumer = Path.Combine(root, "StoneConsumer.dll");
+        try
+        {
+            File.WriteAllBytes(core, Array.Empty<byte>());
+            RetainedConsumer.VerifyInstallation(root, core, null);
+            File.WriteAllBytes(consumer, Array.Empty<byte>());
+            Assert.Throws<InvalidDataException>(() => RetainedConsumer.VerifyInstallation(root, core, null));
+        }
+        finally { File.Delete(consumer); File.Delete(core); Directory.Delete(root); }
+    }
+
+    [Fact]
+    public void PriorEnrollmentIsReadOnlyAndAcceptedOnlyForExplicitUninstall()
+    {
+        var recipe = new RecipeClaim("io.zfolmt.stone-consumer", StoneIdentity.Profile,
+            "emberglass.stone.server-check", 1, StoneIdentity.SourceGuid, StoneIdentity.AssetName);
+        byte[] enrolled = StoneIdentity.EnrolledRemovalDeclaration(recipe);
+        Assert.Equal("6365A0DFC005B55E8EED65CEAA32DC33DB82AA186905B20990A1F972C62B14B4",
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(enrolled)));
+        Assert.Throws<InvalidDataException>(() => StoneIdentity.EnrolledRemovalDeclaration(recipe with { Revision = 2 }));
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            Assert.Throws<FileNotFoundException>(() => RetainedConsumer.Decide(recipe, false, null, path, enrolled));
+            File.WriteAllBytes(path, enrolled);
+            RetainedConsumer.Decide(recipe, false, null, path, enrolled);
+            Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(recipe, true, recipe, path));
+            Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(recipe, true, recipe, path, enrolled));
+            Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(recipe, true, null, path, enrolled));
+            Assert.Equal(enrolled, File.ReadAllBytes(path));
+            File.WriteAllText(path + ".pending", "");
+            Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(recipe, false, null, path, enrolled));
+            File.Delete(path + ".pending");
+            foreach (var wrong in new[] { enrolled[..^1], recipe.Encode(), (recipe with { Revision = 2 }).Encode() })
+            {
+                File.WriteAllBytes(path, wrong);
+                Assert.Throws<InvalidDataException>(() => RetainedConsumer.Decide(recipe, false, null, path, enrolled));
+                Assert.Equal(wrong, File.ReadAllBytes(path));
+            }
+        }
+        finally { File.Delete(path + ".pending"); File.Delete(path); }
     }
 
     [Fact]
@@ -88,6 +169,7 @@ public sealed class StoneStartupGuardTests
         Assert.True(server.AdmitRefusal());
         Assert.False(server.AdmitRefusal());
         Assert.Equal(760L, StoneBudget.Check().Contexts);
+        Assert.Equal(760L, StoneBudget.Check(removal: true).Contexts);
         Assert.Equal(592L, ClientStoneBudget.Check().Contexts);
     }
 
