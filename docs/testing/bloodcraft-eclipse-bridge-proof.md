@@ -114,3 +114,27 @@ Three enabled-path proofs completed on 2026-05-13 before the networking beta bra
 - Pinned-key reconnect path: green for pinned-key trust acceptance, authenticated session key establishment, Bloodcraft/Eclipse bridge registration, configs delivery, progress delivery, and clean harness collect/stop with no MAC/trust/startup failure marker.
 
 The detailed receipt and raw log artifacts remain in the consumer-owned harness runs. Public release readiness should be revalidated from the exact Emberglass release commit and release DLL before publication.
+
+## Emberglass 0.5.0 focused bridge result
+
+### Reproducible 0.5.0 ZIP
+
+The server and client both loaded core `4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED` from ZIP `30AD994BF6CA04BDD266C07F144902296B68D5BEF0B7ACDE5D58A131D4C8CF22`. The consumer pins were Bloodcraft 1.13.26 (patched diagnostic, `51B0326073427C600B8EDAF347A5E34BD171E1FD6AC1E6A5F5A0AA98F740DCDF`) on the server and Eclipse 1.3.17 (`A14EC031C176C0C2A3167CDC48026009C081CA71F7CCFDC6F99E928BD116D7C3`) on the client.
+
+Bloodcraft accepted authenticated registration and logged `configs sent` followed by `progress sent`. Eclipse logged `configs received` followed by `progress received` before the operator disconnected. Both owned processes exited with code 0 and the Windows job was empty. The runner verified restoration of all 69 original profile files and both loader logs before releasing the three locks. [Local closeout receipt, SHA-256 `9F89087DF25BF853534A850845ADEB0525C43786139684D220B090DE6C713B8D`](file:///C:/Users/mitch/AppData/Local/Emberglass/Bridge050Setup04/live01/closeout.json)
+
+### Earlier rehearsal core
+
+**Passed for the following binaries.** Bloodcraft used a diagnostic build with the per-connection delivery fix. The result applies to that build.
+
+| Endpoint | Tested DLL | SHA-256 |
+| --- | --- | --- |
+| Server and client | Emberglass 0.5.0 | `2AA23423E0D065ECD191B798E976BABE1727B407914AC80CCAEA235722D55604` |
+| Server | Bloodcraft 1.13.26 (patched diagnostic) | `51B0326073427C600B8EDAF347A5E34BD171E1FD6AC1E6A5F5A0AA98F740DCDF` |
+| Client | Eclipse 1.3.17 | `A14EC031C176C0C2A3167CDC48026009C081CA71F7CCFDC6F99E928BD116D7C3` |
+
+1. Eclipse used the chat fallback while waiting for the bridge. After `client session key established`, it logged `pending registration sent after client ready`.
+2. Bloodcraft logged `server accepted key exchange`, then the bridge markers `registration received`, `configs sent`, and `progress sent`.
+3. Before disconnect, Eclipse logged both `configs received` and `progress received`. These client receipts confirm delivery.
+
+Both owned processes exited with code 0 and the Windows job was empty. The runner verified all 69 original profile files and both original loader logs before releasing all three locks. The consumer harness retains the archived logs under live review SHA-256 `FD0EF5AB8D6DBF195BE2CB9B8DCE16D82D69AF2D802A7402A23D92EBAD7D59AE`. The closeout SHA-256 is `9BC2CA3145F8543F5BCA00B12199CB5AF2DBFA8B91F881A89B85D358FF584FD9`.
