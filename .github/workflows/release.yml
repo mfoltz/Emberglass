@@ -121,6 +121,12 @@ jobs:
             cp "./dist/$asset" "$publish_root/$asset"
           done
 
+          if [[ "$PACKAGE_VERSION" == "0.5.0" ]]; then
+            echo "4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED  $publish_root/Emberglass.dll" | sha256sum --check
+            for asset in README.md CHANGELOG.md manifest.json icon.png; do
+              git cat-file blob "HEAD:$asset" | cmp - "$publish_root/$asset"
+            done
+          fi
           cp thunderstore.toml "$publish_root/thunderstore.toml"
 
       - name: Validate staged release changelog

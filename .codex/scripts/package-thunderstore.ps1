@@ -22,9 +22,25 @@ if ($version -cne "0.5.0" -or $manifest.version_number -cne $version) {
     throw "The project and package manifest must both specify 0.5.0 for this candidate."
 }
 
-$files = [ordered]@{ "Emberglass.dll" = $core.FullName }
-foreach ($name in "manifest.json", "README.md", "CHANGELOG.md", "icon.png") {
-    $files[$name] = (Get-Item -LiteralPath (Join-Path $repoRoot $name)).FullName
+$files = @("Emberglass.dll", "manifest.json", "README.md", "CHANGELOG.md", "icon.png")
+$commit = git -C $repoRoot rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0) { throw "Cannot resolve the release commit." }
+
+function Copy-ReleaseBlob($name, $destination) {
+    $info = [Diagnostics.ProcessStartInfo]::new()
+    $info.FileName = "git"
+    $info.WorkingDirectory = $repoRoot
+    $info.Arguments = "cat-file blob ${commit}:$name"
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $process.StandardOutput.BaseStream.CopyTo($destination)
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) { throw "Cannot read committed asset $name." }
+    } finally {
+        $process.Dispose()
+    }
 }
 
 if (-not $OutputDirectory) {
@@ -42,15 +58,19 @@ $temp = Join-Path $directory.FullName ([guid]::NewGuid().ToString() + ".tmp")
 try {
     $zip = [IO.Compression.ZipFile]::Open($temp, [IO.Compression.ZipArchiveMode]::Create)
     try {
-        foreach ($name in $files.Keys) {
+        foreach ($name in $files) {
             $entry = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
             $entry.LastWriteTime = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
-            $source = [IO.File]::OpenRead($files[$name])
+            $destination = $entry.Open()
             try {
-                $destination = $entry.Open()
-                try { $source.CopyTo($destination) } finally { $destination.Dispose() }
+                if ($name -eq "Emberglass.dll") {
+                    $source = [IO.File]::OpenRead($core.FullName)
+                    try { $source.CopyTo($destination) } finally { $source.Dispose() }
+                } else {
+                    Copy-ReleaseBlob $name $destination
+                }
             } finally {
-                $source.Dispose()
+                $destination.Dispose()
             }
         }
     } finally {
