@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$expectedCore = "2AA23423E0D065ECD191B798E976BABE1727B407914AC80CCAEA235722D55604"
+$expectedCore = "4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $CorePath) {
     $CorePath = Join-Path $repoRoot "bin\$Configuration\net6.0\Emberglass.dll"
@@ -43,7 +43,15 @@ try {
     $zip = [IO.Compression.ZipFile]::Open($temp, [IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($name in $files.Keys) {
-            $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $files[$name], $name)
+            $entry = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
+            $entry.LastWriteTime = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+            $source = [IO.File]::OpenRead($files[$name])
+            try {
+                $destination = $entry.Open()
+                try { $source.CopyTo($destination) } finally { $destination.Dispose() }
+            } finally {
+                $source.Dispose()
+            }
         }
     } finally {
         $zip.Dispose()

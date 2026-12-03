@@ -19,7 +19,11 @@ Stone defaults to off on both endpoints. On the pinned Windows build, pair the s
 
 For a fresh opt-in, install the matching Stone consumer separately on the server only. In the normal Emberglass config (`BepInEx/config/io.zfolmt.Emberglass.cfg`), set `[ManagedPrefabs]` to `Profile = stone-consumer-v1` and `TargetConsumer = io.zfolmt.stone-consumer` on the server. Set `Profile = stone-item-v1` on the paired client. The server profile requires a plugin directory containing only Emberglass and the matching consumer DLL.
 
-Back up the world, both profiles, trust files and matching declaration before opt-in. This candidate supports play only. To recover, restore the matching installation and profiles or the verified backup. Keep a 0.4.0 world and its declaration together with its original core and consumer. Migration and planned uninstall on 0.5.0 still require qualification.
+Before enabling Stone or upgrading an enrolled world, stop the game and back up the save, both profiles, trust files, matching core and consumer DLLs, and the retained declaration together.
+
+**Upgrading the tested 0.4.0 Stone1 enrollment.** On V Rising Windows build `1.1.15.101082`, keep the matching consumer installed on the server. Start with copies of the enrolled save and its original `BepInEx/config/Emberglass.StoneConsumer.declaration`. In the server config set `Profile = stone-consumer-v1-migrate` and keep `TargetConsumer = io.zfolmt.stone-consumer`. Leave the paired client on `stone-item-v1` and start the server first. The verified boot upgraded the declaration, preserved its original bytes in the adjacent `.pre-migration` file, and loaded Mitch's saved Stone in slot 12 without a regrant. Retain both declaration files for ordinary play with the server profile `stone-consumer-v1`.
+
+If startup refuses, stop and restore the matching pre-upgrade installation, profiles and world from backup. Removing or disabling Emberglass also removes its save guard. Live planned uninstall for this enrollment was verified with an earlier successor DLL and still needs qualification on this exact packaged core.
 
 ## Networking Beta
 
