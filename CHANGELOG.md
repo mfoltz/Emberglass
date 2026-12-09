@@ -4,6 +4,8 @@
 
 ## v0.5.0
 
+- Added an experimental root-prefab builder. A server-only mod can add, set, or remove supported components and buffers. Clients verify the registered clone, including buffer element order, before the mod receives readiness for that connection. [Builder API](https://github.com/mfoltz/Emberglass/blob/6efc967453faf5e98d0f0bda45507ca48bf7c5ee/docs/API.md#experimental-six-operation-root-builder)
+- Verified opt-in planned uninstall for Mitch's saved revision-5 example buff on the pinned Windows build. With the consumer absent and Mitch offline, Emberglass confirmed removal before autosave. Stock then loaded the exact cleaned export and completed another autosave. [Tested scope and receipts](https://github.com/mfoltz/Emberglass/blob/6efc967453faf5e98d0f0bda45507ca48bf7c5ee/docs/API.md#verified-planned-uninstall-of-the-revision-5-buff)
 - Added default-off Stone startup for paired, same-host Windows profiles with the matching server-only consumer.
 
 ## v0.4.0

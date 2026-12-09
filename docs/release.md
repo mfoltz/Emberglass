@@ -4,6 +4,12 @@ Emberglass follows the Vampire Reference Assemblies Thunderstore packaging workf
 
 Bloodcraft is the current concrete CI precedent for Thunderstore publication. Its release workflow proves the preferred shape: validate canonical version metadata, select an existing GitHub Release tag, download the already-built release artifact, and publish that artifact with `tcli`.
 
+## GitHub pre-release 0.5.0
+
+Run the Build workflow manually on the candidate branch to build the ZIP, verify the archive and embedded core pins, and retain Emberglass-0.5.0-pre.zip as a run artifact. The GitHub pre-release job uses the same packaging helper. The ZIP contains the core and its supporting files. The external consumer stays separate.
+
+Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expects loose release assets and an earlier core pin. Skip the Thunderstore rehearsal and publication steps below for this candidate.
+
 ## Canonical flow
 
 1. Keep repo-local version metadata aligned:
