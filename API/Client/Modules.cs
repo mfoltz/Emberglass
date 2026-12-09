@@ -101,7 +101,6 @@ public static class ClientModules
             }
             static void ClearSession()
             {
-                PendingFrameSnapshot.Close();
                 _pendingWorld = null;
                 _pendingUser = Entity.Null;
                 _originalAssignment = 0;
@@ -117,35 +116,12 @@ public static class ClientModules
                 return current != null && current.IsCreated && current.SequenceNumber == world.SequenceNumber;
             }
 
-            internal static int EnterPendingFrame()
+            internal static void RetryPendingAssignment()
             {
-                int assignment = _originalAssignment;
-                if (assignment != 0 && _pendingWorld.HasValue)
-                {
-                    PendingFrameSnapshot.Enter();
-                    return assignment;
-                }
-                return 0;
-            }
-
-            internal static void RetryPendingAssignment(int frameAssignment)
-            {
-                bool observed = frameAssignment != 0 && frameAssignment == _originalAssignment;
-                if (!_pendingWorld.HasValue || !VWorld.IsClient)
-                {
-                    if (observed) PendingFrameSnapshot.Publish(PendingFrameSnapshot.NotClient);
-                    else if (frameAssignment != 0 && !_pendingWorld.HasValue)
-                        PendingFrameSnapshot.Publish(PendingFrameSnapshot.EndedDuringDrain);
-                    return;
-                }
+                if (!_pendingWorld.HasValue || !VWorld.IsClient) return;
                 var world = WorldUtility.FindClientWorld();
-                if (world == null || !world.IsCreated || world.SequenceNumber != _pendingWorld.Value)
-                {
-                    if (observed) PendingFrameSnapshot.Publish(PendingFrameSnapshot.ResultBase + (byte)HandshakeCheck.WrongWorld);
-                    return;
-                }
-                var check = TryStart(world, _pendingUser);
-                if (observed) PendingFrameSnapshot.Publish((byte)(PendingFrameSnapshot.ResultBase + (byte)check));
+                if (world != null && world.IsCreated && world.SequenceNumber == _pendingWorld.Value)
+                    TryStart(world, _pendingUser);
             }
 
             static HandshakeCheck TryStart(World world, Entity assigned, int assignmentReceipt = 0)
@@ -166,7 +142,6 @@ public static class ClientModules
                 {
                     _pendingReceipt = assignmentReceipt;
                     _originalAssignment = assignmentReceipt;
-                    PendingFrameSnapshot.Begin(sequence, assignmentReceipt, assigned.Index, assigned.Version);
                     VWorld.Log.LogInfo($"[VNetwork.Assignment] seq={assignmentReceipt} world={sequence} user={assigned.Index},{assigned.Version}");
                     VWorld.Log.LogInfo($"[VNetwork.Pending] assignment={assignmentReceipt} stored=true");
                 }
@@ -190,11 +165,7 @@ public static class ClientModules
                 if (linkedCharacter != character) return HandshakeCheck.CharacterLinkMismatch;
                 var owner = manager.GetComponentData<PlayerCharacter>(character).UserEntity;
                 if (owner != Entity.Null && owner != local)
-                {
-                    if (_originalAssignment != 0)
-                        PendingFrameSnapshot.RecordOwnerMismatch(character.Index, character.Version, owner.Index, owner.Version);
                     return HandshakeCheck.OwnerMismatch;
-                }
 
                 var receiver = manager.GetComponentData<NetworkId>(local);
                 int originalAssignment = _originalAssignment;

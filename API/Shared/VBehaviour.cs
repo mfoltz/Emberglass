@@ -105,9 +105,8 @@ public class VBehaviour : MonoBehaviour
     }
     void Update()
     {
-        int assignment = Client.ClientModules.ConnectionModules.ClientHandshakeModule.EnterPendingFrame();
         MainThreadInvoker?.Drain();
-        Client.ClientModules.ConnectionModules.ClientHandshakeModule.RetryPendingAssignment(assignment);
+        Client.ClientModules.ConnectionModules.ClientHandshakeModule.RetryPendingAssignment();
     }
     void OnDestroy()
     {
