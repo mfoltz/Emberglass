@@ -1,11 +1,19 @@
 param(
     [string]$Configuration = "Release",
     [string]$CorePath,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$GitHubPrerelease
 )
 
 $ErrorActionPreference = "Stop"
 $expectedCore = "4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED"
+$defaultOutput = "dist\thunderstore-rehearsal"
+$packageSuffix = ""
+if ($GitHubPrerelease) {
+    $expectedCore = "1F0C1AD5CFD0C661403FB6175FA024CCA8264426FEF4DB29FB0432D8EBDD33BD"
+    $defaultOutput = "dist\github-prerelease"
+    $packageSuffix = "-pre"
+}
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $CorePath) {
     $CorePath = Join-Path $repoRoot "bin\$Configuration\net6.0\Emberglass.dll"
@@ -44,10 +52,10 @@ function Copy-ReleaseBlob($name, $destination) {
 }
 
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $repoRoot "dist\thunderstore-rehearsal"
+    $OutputDirectory = Join-Path $repoRoot $defaultOutput
 }
 $directory = [IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory))
-$zipPath = Join-Path $directory.FullName "Emberglass-$version.zip"
+$zipPath = Join-Path $directory.FullName "Emberglass-$version$packageSuffix.zip"
 if (Test-Path -LiteralPath $zipPath) {
     throw "Package already exists at $zipPath. Choose a fresh -OutputDirectory."
 }
