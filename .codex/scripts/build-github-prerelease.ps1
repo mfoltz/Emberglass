@@ -53,6 +53,6 @@ try {
 $output = Join-Path $root 'dist/github-prerelease'
 & "$PSScriptRoot/package-thunderstore.ps1" -GitHubPrerelease -CorePath "$build/bin/Release/net6.0/Emberglass.dll" -OutputDirectory $output
 $archive = Join-Path $output 'Emberglass-0.5.0-pre.zip'
-if ((Get-FileHash -LiteralPath $archive).Hash -ne '5063622B1CAF8C6FFA822076CD4ED3A9DC5385E143D930C18971E600D0350F73') {
+if ((Get-FileHash -LiteralPath $archive).Hash -ne 'FEB826A3DB7707C7733637F9AFF4F17E99A00E755E9617A2D9F201D37B1E6123') {
     throw 'Pre-release ZIP differs from the qualified archive.'
 }
