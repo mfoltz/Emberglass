@@ -231,6 +231,28 @@ public sealed class CustomPrefabLifecycleTests
         }
     }
 
+    [Theory]
+    [InlineData("CleanupPolicy")]
+    [InlineData("SourcePrefabGuid")]
+    [InlineData("ClientSyncRequired")]
+    public void ManifestStore_RequiresExplicitRetainedFields(string field)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        try
+        {
+            CustomPrefabManifestStore store = new(path);
+            store.RecordRegistration(CustomPrefabRegistration.Create(new(
+                ProviderId: "proof.provider", SourcePrefabGuid: -491593410, GeneratedAssetName: "Proof",
+                ClientSyncRequired: false, CleanupPolicy: CustomPrefabCleanupPolicy.Quarantine)));
+            var document = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path));
+            Assert.True(document!["Entries"]![0]!.AsObject().Remove(field));
+            File.WriteAllText(path, document.ToJsonString());
+            Assert.False(store.TryLoad(out var manifest, out _));
+            Assert.Null(manifest);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void CleanupPlanner_SelectsManifestKnownPrefabIdsAbsentFromActiveRegistry()
     {
@@ -289,7 +311,7 @@ public sealed class CustomPrefabLifecycleTests
     }
 
     [Fact]
-    public void ManifestStore_InvalidJsonReturnsEmptyManifest()
+    public void ManifestStore_InvalidJsonBlocksRegistrationAndPreservesOriginalBytes()
     {
         string ManifestPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
         try
@@ -297,9 +319,11 @@ public sealed class CustomPrefabLifecycleTests
             File.WriteAllText(ManifestPath, "{ invalid json");
             CustomPrefabManifestStore Store = new(ManifestPath);
 
-            CustomPrefabManifest Manifest = Store.Load();
-
-            Assert.Empty(Manifest.Entries);
+            Assert.Throws<InvalidDataException>(() => Store.Load());
+            Assert.Throws<InvalidDataException>(() => Store.RecordRegistration(CustomPrefabRegistration.Create(new(
+                ProviderId: "proof.provider", SourcePrefabGuid: -491593410, GeneratedAssetName: "Proof",
+                ClientSyncRequired: false, CleanupPolicy: CustomPrefabCleanupPolicy.Destroy))));
+            Assert.Equal("{ invalid json", File.ReadAllText(ManifestPath));
         }
         finally
         {

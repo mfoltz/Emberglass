@@ -18,7 +18,9 @@ internal static class CustomPrefabCleanupPlanner
 
         foreach (CustomPrefabManifestEntry entry in manifestEntries)
         {
-            if (activeIds.Contains(entry.GeneratedPrefabGuid)
+            // Public planned removal requires a verified provider-absence and save decision.
+            // The legacy discovery pass cannot authorize disabling or destroying those instances.
+            if (entry.CleanupPolicy == CustomPrefabCleanupPolicy.PlannedRemoval || activeIds.Contains(entry.GeneratedPrefabGuid)
                 || !observedIds.Contains(entry.GeneratedPrefabGuid))
             {
                 continue;

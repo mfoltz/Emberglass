@@ -21,11 +21,42 @@ internal sealed class CustomPrefabRegistrar
         ComponentType.ReadOnly(Il2CppType.Of<Prefab>())
     ];
 
+    // An entity index and version are meaningful only in the world that produced them.
+    static ulong registeredWorld;
+    static readonly Dictionary<int, (CustomPrefabRegistration Recipe, Entity Target, string RootDigest)> verifiedClones = [];
+
+    internal enum CloneMapping { Absent, Conflict, Exact }
+
+    internal static CloneMapping ClassifyMapping(bool hasAsset, bool hasEntity, bool assetMatches, bool entityMatches)
+    {
+        if (!hasAsset && !hasEntity) return CloneMapping.Absent;
+        return hasAsset && hasEntity && assetMatches && entityMatches ? CloneMapping.Exact : CloneMapping.Conflict;
+    }
+
+    static CloneMapping ReadMapping(PrefabCollectionSystem system, PrefabGUID key, ConvertedAssetData expectedAsset, Entity expectedEntity)
+    {
+        bool hasAsset = system._PrefabDataLookup.TryGetValue(key, out var asset);
+        bool hasEntity = system._PrefabGuidToEntityMap.TryGetValue(key, out var entity);
+        bool assetMatches = hasAsset && asset.AssetGuid.Equals(expectedAsset.AssetGuid)
+            && asset.AssetName.Equals(expectedAsset.AssetName) && asset.LabelFlags == expectedAsset.LabelFlags;
+        bool entityMatches = hasEntity && expectedEntity != Entity.Null && entity == expectedEntity
+            && entity.Exists() && entity.Has<Prefab>() && entity.TryGetComponent(out PrefabGUID actual)
+            && actual._Value == key._Value;
+        return ClassifyMapping(hasAsset, hasEntity, assetMatches, entityMatches);
+    }
+
     readonly CustomPrefabManifestStore _manifestStore;
 
-    public CustomPrefabRegistrar(CustomPrefabManifestStore manifestStore)
+    readonly RootOperation[] _offeredPlan;
+    readonly BuffRootValues _offeredRoot;
+    internal Entity ReadbackEntity { get; private set; }
+    internal string ReadbackDigest { get; private set; }
+
+    public CustomPrefabRegistrar(CustomPrefabManifestStore manifestStore, BuffRootValues offeredRoot = null, RootOperation[] offeredPlan = null)
     {
         _manifestStore = manifestStore;
+        _offeredRoot = offeredRoot;
+        _offeredPlan = offeredPlan;
     }
 
     public int RegisterActiveServerPrefabs(bool logMissingSources = true)
@@ -59,6 +90,7 @@ internal sealed class CustomPrefabRegistrar
         bool logMissingSources,
         out string reason)
     {
+        ReadbackEntity = Entity.Null;
         Dictionary<int, Entity> prefabsByGuid = GatherSourcePrefabs(new[] { registration.SourcePrefabGuid });
         return TryRegister(registration, prefabsByGuid, recordManifest, logMissingSources, out reason);
     }
@@ -131,7 +163,14 @@ internal sealed class CustomPrefabRegistrar
         return true;
     }
 
-    static bool RegisterClone(
+    bool VerifyRoot(Entity target, BuffRootValues expected, out string reason)
+    {
+        ReadbackDigest = BuffRootValues.ReadClone(new EntityBuffRoot(target))?.Digest();
+        reason = "root readback mismatch";
+        return ReadbackDigest == expected.Digest();
+    }
+
+    bool RegisterClone(
         CustomPrefabRegistration registration,
         Entity sourcePrefab,
         CustomPrefabEditPlan editPlan,
@@ -146,8 +185,56 @@ internal sealed class CustomPrefabRegistrar
             return false;
         }
 
-        Entity prefabTarget = VWorld.EntityManager.Instantiate(sourcePrefab);
         PrefabGUID generatedPrefabGuid = new(registration.GeneratedPrefabGuid);
+        AssetGuid generatedAssetGuid = new CustomPrefabIds(
+            registration.GeneratedPrefabGuid,
+            registration.GeneratedAssetGuid).ToAssetGuid();
+        ConvertedAssetData convertedAssetData = new()
+        {
+            AssetGuid = generatedAssetGuid,
+            AssetName = new FixedString128Bytes(registration.GeneratedAssetName),
+            LabelFlags = sourceAsset.LabelFlags
+        };
+
+        PrefabCollectionSystem prefabCollectionSystem = VWorld.GetSystem<PrefabCollectionSystem>();
+        ulong world = prefabCollectionSystem.World.SequenceNumber;
+        if (world != registeredWorld)
+        {
+            verifiedClones.Clear();
+            registeredWorld = world;
+        }
+        ReadbackDigest = null;
+        var author = VWorld.IsServer ? PrefabOffers.Find(registration.GeneratedPrefabGuid) : null;
+        var root = _offeredRoot ?? author?.RegisteredValues;
+        var plan = _offeredPlan ?? author?.ServerPlan;
+        var source = new EntityRootEditTarget(sourcePrefab);
+        var desired = plan == null ? null : RootRecipeWire.Digest(plan, RootRecipeWire.Expect(plan, source));
+        bool known = verifiedClones.TryGetValue(registration.GeneratedPrefabGuid, out var verified);
+        Entity expected = known && verified.Recipe == registration ? verified.Target : Entity.Null;
+        var before = ReadMapping(prefabCollectionSystem, generatedPrefabGuid, convertedAssetData, expected);
+        if (before == CloneMapping.Exact)
+        {
+            if (verified.RootDigest != (desired ?? root?.Digest()))
+            {
+                reason = "existing clone recipe differs";
+                return false;
+            }
+            if (root != null && !VerifyRoot(expected, root, out reason)) return false;
+            if (plan != null)
+            {
+                ReadbackDigest = RootRecipeWire.Readback(plan, new EntityRootEditTarget(expected));
+                if (ReadbackDigest != desired) { reason = "existing root readback mismatch"; return false; }
+            }
+            if (plan != null) ReadbackEntity = expected;
+            reason = "verified existing clone";
+            return true;
+        }
+        if (before != CloneMapping.Absent || known)
+        {
+            reason = "missing, partial or conflicting clone mapping";
+            return false;
+        }
+        Entity prefabTarget = VWorld.EntityManager.Instantiate(sourcePrefab);
         prefabTarget.With((ref PrefabGUID prefabGuid) =>
         {
             prefabGuid = generatedPrefabGuid;
@@ -160,19 +247,59 @@ internal sealed class CustomPrefabRegistrar
             VWorld.Log.LogInfo($"[CustomPrefabs] Applied custom prefab edit plan; provider={registration.ProviderId}, generatedPrefabGuid={registration.GeneratedPrefabGuid}, plan={editReceipt.PlanName}, applied={editReceipt.AppliedCount}, skipped={editReceipt.SkippedCount}, edits={string.Join(",", editReceipt.Messages)}.");
         }
 
-        AssetGuid generatedAssetGuid = new CustomPrefabIds(
-            registration.GeneratedPrefabGuid,
-            registration.GeneratedAssetGuid).ToAssetGuid();
-        ConvertedAssetData convertedAssetData = new()
+        if (plan != null)
         {
-            AssetGuid = generatedAssetGuid,
-            AssetName = new FixedString128Bytes(registration.GeneratedAssetName),
-            LabelFlags = sourceAsset.LabelFlags
-        };
+            var clone = new EntityRootEditTarget(prefabTarget);
+            try
+            {
+                foreach (var operation in plan) operation.Apply(clone);
+                if (RootRecipeWire.Readback(plan, clone) != desired)
+                {
+                    VWorld.EntityManager.DestroyEntity(prefabTarget);
+                    reason = "required root operation readback mismatch";
+                    return false;
+                }
+            }
+            catch
+            {
+                if (prefabTarget.Exists()) VWorld.EntityManager.DestroyEntity(prefabTarget);
+                throw;
+            }
+        }
 
-        PrefabCollectionSystem prefabCollectionSystem = VWorld.GetSystem<PrefabCollectionSystem>();
-        prefabCollectionSystem._PrefabDataLookup.TryAdd(generatedPrefabGuid, convertedAssetData);
-        prefabCollectionSystem._PrefabGuidToEntityMap.TryAdd(generatedPrefabGuid, prefabTarget);
+        if (author?.Edit != null || root != null)
+        {
+            try
+            {
+                if (!BuffRootValues.TryApply(new EntityBuffRoot(prefabTarget), author?.Edit, ref root) ||
+                    (author?.RegisteredValues != null && author.RegisteredValues.Digest() != root.Digest()))
+                {
+                    reason = "required root edit failed";
+                    VWorld.EntityManager.DestroyEntity(prefabTarget);
+                    return false;
+                }
+            }
+            catch
+            {
+                if (prefabTarget.Exists()) VWorld.EntityManager.DestroyEntity(prefabTarget);
+                throw;
+            }
+        }
+
+        if (!prefabCollectionSystem._PrefabDataLookup.TryAdd(generatedPrefabGuid, convertedAssetData))
+        {
+            VWorld.EntityManager.DestroyEntity(prefabTarget);
+            reason = "asset insertion refused";
+            return false;
+        }
+        if (!prefabCollectionSystem._PrefabGuidToEntityMap.TryAdd(generatedPrefabGuid, prefabTarget))
+        {
+            // Main-thread insertion: roll back only the asset row inserted above.
+            prefabCollectionSystem._PrefabDataLookup.Remove(generatedPrefabGuid);
+            VWorld.EntityManager.DestroyEntity(prefabTarget);
+            reason = "entity insertion refused";
+            return false;
+        }
 
         RegisterPrefab registerPrefab = new()
         {
@@ -191,6 +318,22 @@ internal sealed class CustomPrefabRegistrar
         registerPrefabEntity.Write(registerPrefabEvent);
 
         OwnedPrefabStartup.RegisterExplicitly(prefabCollectionSystem);
+        if (ReadMapping(prefabCollectionSystem, generatedPrefabGuid, convertedAssetData, prefabTarget) != CloneMapping.Exact)
+        {
+            reason = "post-registration clone mapping mismatch";
+            return false;
+        }
+        if (root != null && !VerifyRoot(prefabTarget, root, out reason)) return false;
+        if (plan != null)
+        {
+            ReadbackDigest = RootRecipeWire.Readback(plan, new EntityRootEditTarget(prefabTarget));
+            if (ReadbackDigest != desired) { reason = "post-registration root readback mismatch"; return false; }
+            if (author != null)
+                author.ExpectedClientDigest = RootRecipeWire.Digest(author.ClientPlan, RootRecipeWire.Expect(author.ClientPlan, source));
+        }
+        if (author?.Edit != null) author.RegisteredValues = root;
+        verifiedClones.Add(registration.GeneratedPrefabGuid, (registration, prefabTarget, ReadbackDigest));
+        if (plan != null) ReadbackEntity = prefabTarget;
         reason = "registered";
         string runtimeSide = VWorld.IsClient ? "client mirror" : "server";
         VWorld.Log.LogInfo($"[CustomPrefabs] Registered {runtimeSide} prefab clone; provider={registration.ProviderId}, sourcePrefabGuid={registration.SourcePrefabGuid}, generatedPrefabGuid={registration.GeneratedPrefabGuid}, generatedAssetName={registration.GeneratedAssetName}.");

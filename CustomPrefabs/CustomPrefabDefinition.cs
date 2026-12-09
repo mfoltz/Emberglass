@@ -3,7 +3,8 @@ namespace Emberglass.CustomPrefabs;
 internal enum CustomPrefabCleanupPolicy
 {
     Destroy = 0,
-    Quarantine = 1
+    Quarantine = 1,
+    PlannedRemoval = 2
 }
 
 internal enum CustomPrefabSnapshotMode

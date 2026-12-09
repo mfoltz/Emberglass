@@ -20,6 +20,7 @@ public sealed class CustomPrefabCleanupSystem : SystemBase
 
     public override void OnUpdate()
     {
+        SavedBuffUninstall.Tick(World);
         if (_hasRun)
         {
             return;
@@ -50,7 +51,11 @@ public sealed class CustomPrefabCleanupSystem : SystemBase
 
     void RunCleanup()
     {
-        CustomPrefabManifest manifest = CustomPrefabManifestStore.Default.Load();
+        if (!CustomPrefabManifestStore.Default.TryLoad(out CustomPrefabManifest manifest, out string reason))
+        {
+            VWorld.Log.LogError($"[CustomPrefabs.Cleanup] Cleanup blocked. {reason}");
+            return;
+        }
         if (manifest.Entries.Count == 0)
         {
             VWorld.Log.LogInfo("[CustomPrefabs.Cleanup] Manifest empty; no custom prefab cleanup needed.");
