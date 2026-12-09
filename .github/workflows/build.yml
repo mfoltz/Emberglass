@@ -182,6 +182,45 @@ jobs:
         shell: bash
         run: dotnet test .codex/tests/Network/Emberglass.Network.Tests.csproj --configuration Release --no-restore
 
+  verify_prerelease_zip:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build_verification
+    permissions:
+      contents: read
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          fetch-tags: false
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            11.0.100-rc.3.26522.148
+            8.0.x
+            6.0.x
+
+      - name: Validate canonical version metadata
+        shell: bash
+        run: bash .codex/scripts/version-metadata.sh
+
+      - name: Build verified pre-release ZIP
+        shell: pwsh
+        run: ./.codex/scripts/build-github-prerelease.ps1 -BuildDirectory (Join-Path $env:RUNNER_TEMP 'emberglass-prerelease')
+
+      - name: Retain verified pre-release ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emberglass-0.5.0-pre
+          path: ./dist/github-prerelease/Emberglass-0.5.0-pre.zip
+          if-no-files-found: error
+          compression-level: 0
+
   prepare_prerelease:
     needs:
       - validate_build_inputs
