@@ -41,7 +41,7 @@ bytes. Supported layouts are unmanaged `ProjectM.Shared` value types with
 contiguous public fields composed of 32-bit integers, floats, or nested supported
 values. Runtime checks also verify the ECS category and element size. Zero-sized
 tags, reference-bearing layouts, and linked-child edits are outside this path.
-Use the existing planned-removal API for its documented fixture.
+For saved buffs, see the [revision-2 planned-uninstall evidence](#harvestauthor-revision-2-planned-uninstall). Stock-root declarations use quarantine.
 
 | API | Status | Notes |
 | --- | --- | --- |
@@ -232,6 +232,78 @@ Server-only consumer SHA-256: `C02C1FF4F64253CB6B2EB04B43522BEB2C4EEFB6E1D7B85EF
 Local evidence: `%LOCALAPPDATA%/Emberglass/SixRootTagReconnect01/live01/closeout.json`,
 SHA-256 `8BB8B87585856C65DFC02DBB5361AF1C6E6B62E3E932B7FEF981615A6D2C5D2C`.
 
+### Generic adapter first join on a disposable world
+
+With successor core `A54CDA56…0DEB9BFD` on both ends, server-only StockAuthor
+declared `Example_StockRootOrdered` revision 1. On Mitch's first join, the
+core-only client read back `Age.Value` as `12.5` and the two
+`RecipeRequirementBuffer.Amount` values as `[3, 7]`, in that order, from
+the registered clone. The client acknowledged the offer after the readback
+digest matched. The server accepted that same offer, and StockAuthor received
+exactly one `ClientReady` notification for Mitch. This proof covers those
+two root layouts on first join.
+
+[Local first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/GenericStockFirstJoin02/live01/closeout.json) · SHA-256 `0322ADB0D601A75DC4B2DF67C5B7E9A2CB45BC1841DE89FCCA7B149CFCA100E6`
+
+### HarvestAuthor first join on a disposable world
+
+HarvestAuthor ran only on the server and declared its own recipe, `Harvest_Ordered`
+revision 2. On Mitch's first join, the core-only client read `Age.Value = 9.5`
+and the two `RecipeRequirementBuffer.Amount` values `[2, 6]`, in that order,
+from the registered clone's native ECS storage. After the readback digest
+matched, the client acknowledged the offer and HarvestAuthor received exactly
+one `ClientReady` notification for Mitch.
+
+[Local HarvestAuthor first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestFirstJoin01/live01/closeout.json) · SHA-256 `F1B43B70E1850E0EBE65C7F00AD9AFC51CC629444EE79628EC8B2F6AE481ADF1`
+
+### HarvestAuthor buffer clear and removal on first join
+
+Server-only HarvestAuthor declared two clones of `Recipe_Armor_Boots_T01_Bone`.
+Both endpoints verified the stock root's two `RecipeRequirementBuffer` entries.
+On Mitch's first join, the core-only client read each clone's native ECS storage.
+
+| Clone | Authored edit | Verified buffer state |
+| --- | --- | --- |
+| `Harvest_Clear` | Set the buffer to an empty list | Present with zero elements |
+| `Harvest_Remove` | Remove the buffer | Absent from the clone |
+
+For each clone, the client acknowledged its distinct offer after the readback
+matched. HarvestAuthor received exactly one `ClientReady` for Mitch per clone.
+
+[Local HarvestAuthor clear/remove closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestTwinFirstJoin01/live01/closeout.json) · SHA-256 `0A6F492609279A794154C12B527E58A07A0A45FA78237F42DC9EC043567F903D`
+
+### Harvest_Lightning buffer Ensure and component removal on first join
+
+Server-only HarvestAuthor declared `Harvest_Lightning` revision 1 with
+`AddBuffer<RecipeRequirementBuffer>()` and `RemoveComponent<Age>()`.
+Both endpoints verified that the stock root `AB_AmbientLightning_Light`
+had no recipe buffer and had an `Age` component with value zero.
+
+On Mitch's first join, the core-only client read the registered clone from
+native ECS storage. The recipe buffer was present with zero elements, and
+the `Age` component was absent. After that readback matched, the client
+acknowledged the offer and HarvestAuthor received exactly one `ClientReady`
+for Mitch.
+
+[Local Harvest_Lightning first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestLightningFirstJoin01/live01/closeout.json) · SHA-256 `FCD8ECFC31395AA3C0C61D94C9A46348EBF38CD39D88B9990EEE878DE686E87A`
+
+### Harvest_BoneBoots component Ensure and inherited buffer preservation
+
+On the pinned build (Emberglass core `0E9F25C9…E74C0447`), server-only
+HarvestAuthor declared `Harvest_BoneBoots` revision 1 from
+`Recipe_Armor_Boots_T01_Bone` using `AddComponent<Age>()` and
+`AddBuffer<RecipeRequirementBuffer>()`. Neither operation supplied values.
+
+Both endpoints read the stock root with `Age` absent and two requirements in
+order, Bone ×16 followed by Rugged Hide ×32. On Mitch’s first join, the
+core-only client read the registered clone from native ECS storage. Component
+Ensure had added `Age` with value `0`, and buffer Ensure had preserved both
+inherited entries byte-for-byte in their original order. The client acknowledged
+the matching readback, and HarvestAuthor received exactly one `ClientReady`
+for Mitch for that offer.
+
+[Local Harvest_BoneBoots first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBoneBootsFirstJoin01/live01/closeout.json) · SHA-256 `DA0AA079904CB2A13E8899103949B76E9BA987CEA2F20C32A2A9E169855506E8`
+
 ### Verified reconnect on a disposable world
 
 The external plugin `example.plainclone` declared `Example_BloodRage` revision 1
@@ -247,3 +319,11 @@ core `34235019…A7948A19`. Saved-world persistence and same-world reuse remain
 unqualified. [Local reconnect closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/PlainCloneReconnect05/live01/closeout.json)
 
 [Example consumer](../.codex/tests/PlainCloneExample/Plugin.cs)
+
+### HarvestAuthor revision-2 planned uninstall
+
+HarvestAuthor captured one `Harvest_Removable` buff (provider `example.harvest`, prefab ID `1190637056`) on Mitch at serialization. A server-only reload with application disabled found the saved instance in buffer slot 2. The reciprocal user and character links and stock buff lookup identified the same versioned instance. [Capture closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffCapture01/live01/closeout.json) · [Ownership observation](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffObserve01/live01/observed.json)
+
+With HarvestAuthor absent, successor core `582554FFA626B8E05CC4CA44D11923FC2C1DAA83F51384248E84C2198C2F1656` resolved the generated prefab from the migrated revision-2 declaration and its unique offline owner from the saved world. One stock removal request and the subsequent clearance identified the same declaration, world, user, character and buff before the first autosave trigger. Recovery verified all 56 original files and the original loader log before releasing both locks. [Removal observation](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffRemoval01/live01/observed.json) · [Recovery receipt](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffRemoval01/live01/recovery-01/recovered.json)
+
+Stock loaded the exact cleaned save (`F1BEB0D2…E271CF55`) with both plugins absent and completed one autosave (`7085EC81…56C6EDC3`). This qualifies planned uninstall for this single-owner enrollment on the tested successor. Refusal on ambiguous ownership has offline fixture coverage. [Stock reload closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/closeout.json) · [Completed stock autosave](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/AutoSave_1.save.gz)

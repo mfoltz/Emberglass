@@ -1,4 +1,4 @@
-# Stone startup integration on the 0.4.0 base
+# Historical Stone startup integration on the 0.4.0 base
 
 Stone defaults to off when the config file or its managed profile setting is absent.
 Pair the pinned Windows server and client on a disposable stock world with Stone off. Both endpoints need their ordinary handshake trust files before opting in.
@@ -9,4 +9,4 @@ The server play profile for the qualified fresh install is
 
 Retain the original save, profiles, trust files, matching core and consumer, and declaration as a rollback set. The declaration includes the core module version ID. An older declaration must refuse on this build. Preserve it with its backup. A separately qualified migration is required before upgrading an enrolled world. To recover, restore the matching installation and profile or return to the verified backup.
 
-This integration exposes play profiles only. The 0.5.0 fresh-install rehearsal verified pairing and a save-free Stone1 boot. Migration of existing declarations and planned uninstall remain unqualified for 0.5.0. The [release guide](release.md#050-stone-fresh-install-qualification) records the exact ZIP and runtime results.
+This integration exposes play profiles only. The 0.5.0 fresh-install rehearsal verified pairing and a save-free Stone1 boot. Later pinned successors qualified the [tested Stone1 declaration upgrade](release.md#040-to-050-declaration-upgrade-for-the-tested-stone1-enrollment) and [planned uninstall](release.md#050-planned-uninstall-for-the-tested-stone1-enrollment). The [release guide](release.md#050-stone-fresh-install-qualification) records the exact ZIP and runtime results.

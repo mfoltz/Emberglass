@@ -10,6 +10,8 @@ Run the Build workflow manually on the candidate branch to build the ZIP, verify
 
 Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expects loose release assets and an earlier core pin. Skip the Thunderstore rehearsal and publication steps below for this candidate.
 
+The HarvestAuthor revision-2 uninstall passed on a locally tested successor. It removed one declared buff from its unique offline owner with the consumer absent. Stock loaded the cleaned save and completed another autosave. Qualification applies to that enrollment and core. Integration commit `1f7075b` reproduced the live-tested DLL byte-for-byte and passed 333 offline tests. Later startup changes require their own qualification before packaging. [API guide and evidence](API.md#harvestauthor-revision-2-planned-uninstall) · [Stock reload closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/closeout.json)
+
 ## Canonical flow
 
 1. Keep repo-local version metadata aligned:
@@ -80,7 +82,7 @@ On a disposable copy of the enrolled Stone1 save, the server used `stone-consume
 
 The single server-first 600/0 boot recorded zero saves, regrants or retries. Both processes exited, the job was empty, and all 69 original profile files and both loader logs verified before all three locks were released. [Migration closeout (local archive)](C:/Users/mitch/AppData/Local/Emberglass/Stone050Migration01/evidence/closeout.json)
 
-Keep an enrolled world's verified backup, matching core, consumer, profiles and declaration together for recovery. See the [Stone configuration and rollback instructions](stone-startup-integration.md).
+Keep an enrolled world's verified backup, matching core, consumer, profiles and declaration together for recovery. See the [historical Stone configuration and rollback instructions](stone-startup-integration.md).
 
 ## 0.5.0 Bloodcraft/Eclipse compatibility
 

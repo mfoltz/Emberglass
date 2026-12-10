@@ -39,41 +39,6 @@ internal static partial class StoneClient
         internal bool Normal(Exception? fault) => Witness && Returned && Ran && fault==null;
     }
 
-    internal static void Activate()
-    {
-        string? path=Environment.GetEnvironmentVariable(Probe.ClientActivationVariable);
-        if(path==null)return;
-        try
-        {
-            var host=Budget.Begin(ClientWork.Host);
-            Probe.Require(path==Probe.ClientActivationFile && Environment.ProcessPath==Probe.ClientImage,"client-activation-path");
-            string? nonce=Environment.GetEnvironmentVariable(Probe.NonceVariable);
-            string? keyText=Environment.GetEnvironmentVariable(Probe.ClientKeyVariable);
-            Probe.Require(Probe.IsNonce(nonce) && Probe.IsNonce(keyText),"client-activation-key");
-            byte[] key=Convert.FromHexString(keyText!);
-            Environment.SetEnvironmentVariable(Probe.ClientKeyVariable,null);
-            SealedActivation envelope;
-            string digest;
-            try
-            {
-                envelope=Probe.Read<SealedActivation>(path,4096,out digest);
-                Probe.Require(envelope.Authentic(key),"client-activation-mac");
-            }
-            finally { CryptographicOperations.ZeroMemory(key); }
-            using var self=host.Read(Process.GetCurrentProcess);
-            var stamp=new OwnerStamp(nonce!,checked((uint)self.Id),host.Read(()=>self.StartTime.ToFileTimeUtc()),Environment.ProcessPath!);
-            Probe.Require(envelope.Body.Valid(stamp,DateTime.UtcNow.Ticks)
-                && Probe.Read<StoneIndexReceipt>(Probe.IndexFile,4096,out string proofHash)==envelope.Body.Server
-                && proofHash==envelope.Body.ServerEvidenceHash,"client-activation-bind");
-            activation = envelope.Body;
-            activationHash=digest;
-            InstallHooks();
-            _ = Budget.Begin(ClientWork.Record);
-            Probe.Write(Probe.ClientInstalledFile, new ClientInstalled(envelope.Body.Client, digest));
-        }
-        catch(Exception failure) when (activation != null) { Refuse(StoneStage.Install,failure); }
-    }
-
     internal static void ArmOrdinary()
     {
         var host = Budget.Begin(ClientWork.Host);
