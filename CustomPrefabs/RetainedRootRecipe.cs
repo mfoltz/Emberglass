@@ -50,6 +50,15 @@ internal sealed record RetainedRootRecipe(int Revision, string CoreBuild, string
             && Convert.ToBase64String(bytes[..count]) == encoded && RootRecipeWire.TryDecode(bytes[..count].ToArray(), out _);
     }
 
+    internal static CustomPrefabManifestEntry SelectBuffForRemoval(IEnumerable<CustomPrefabManifestEntry> entries,
+        string digest, Func<CustomPrefabManifestEntry, bool> providerPresent, string plugins, string core)
+    {
+        var entry = entries.Single(e => e.CleanupPolicy == CustomPrefabCleanupPolicy.PlannedRemoval &&
+            e.PlannedRecipe?.Revision == 2 && e.PlannedRecipe.Digest == digest);
+        VerifyRemovalEligibility(entry, providerPresent(entry), plugins, core);
+        return entry;
+    }
+
     internal static void VerifyRemovalEligibility(CustomPrefabManifestEntry entry, bool providerLoaded,
         string pluginDirectory, string corePath)
     {

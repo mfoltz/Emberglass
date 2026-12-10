@@ -101,16 +101,16 @@ internal sealed partial class SavedBuffUninstall
                 run.verifiedClone == Entity.Null || loading.World.SequenceNumber != run.cloneWorld ||
                 VWorld.Server.SequenceNumber != run.cloneWorld)
                 throw new InvalidOperationException("missing current-world uninstall registration");
-            VerifyDeclaration();
+            var generated = VerifyDeclaration().GeneratedPrefabGuid;
             var collection = loading._PrefabCollectionSystem;
             if (collection == null || collection.World.SequenceNumber != run.cloneWorld)
                 throw new InvalidOperationException("loader prefab collection changed");
-            var key = new PrefabGUID(Generated);
+            var key = new PrefabGUID(generated);
             var lookup = collection._PrefabLookupMap;
             bool found = lookup.TryGetConvertedPrefab(key, PrefabLookupMap.ErrorFeedbackType.None, false, out var entity);
             var lookupWorld = collection.World.SequenceNumber;
             if (!found)
-                throw new InvalidDataException($"Buff pre-read refused: lookup-miss prefab={Generated}.");
+                throw new InvalidDataException($"Buff pre-read refused: lookup-miss prefab={generated}.");
             if (lookupWorld != run.cloneWorld)
                 throw new InvalidDataException($"Buff pre-read refused: world-mismatch expected={run.cloneWorld} actual={lookupWorld}.");
             if (entity.Index != run.verifiedClone.Index || entity.Version != run.verifiedClone.Version)
@@ -121,13 +121,13 @@ internal sealed partial class SavedBuffUninstall
                 throw new InvalidDataException($"Buff pre-read refused: prefab-tag-missing entity={entity.Index}:{entity.Version}.");
             if (!entity.TryGetComponent(out PrefabGUID actual))
                 throw new InvalidDataException($"Buff pre-read refused: guid-missing entity={entity.Index}:{entity.Version}.");
-            if (actual._Value != Generated)
-                throw new InvalidDataException($"Buff pre-read refused: guid-mismatch expected={Generated} actual={actual._Value}.");
+            if (actual._Value != generated)
+                throw new InvalidDataException($"Buff pre-read refused: guid-mismatch expected={generated} actual={actual._Value}.");
             var digest = RootRecipeWire.Readback(run.verifiedPlan, new EntityRootEditTarget(entity));
             if (digest != run.verifiedDigest)
                 throw new InvalidDataException($"Buff pre-read refused: root-mismatch expected={run.verifiedDigest} actual={digest}.");
             run.readAdmitted = true;
-            Plugin.Logger.LogInfo($"Disposable buff uninstall pre-read verified: world={run.cloneWorld}, prefab={Generated}, entity={entity.Index}:{entity.Version}, root={run.verifiedDigest}.");
+            Plugin.Logger.LogInfo($"Disposable buff uninstall pre-read verified: world={run.cloneWorld}, prefab={generated}, entity={entity.Index}:{entity.Version}, root={run.verifiedDigest}.");
         }
         catch (Exception failure) { OwnedPrefabStartup.StopProtectedServer(failure); }
     }

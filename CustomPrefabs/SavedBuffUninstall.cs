@@ -23,6 +23,9 @@ internal sealed partial class SavedBuffUninstall
     readonly BuffRemovalGate gate = new();
     Entity owner, character, instance;
     ulong worldSequence;
+    string retainedDigest;
+    RetainedBuffOwner retainedOwner;
+    CustomPrefabManifestEntry declaration;
 
     internal static void Initialize()
     {
@@ -37,6 +40,8 @@ internal sealed partial class SavedBuffUninstall
             patches.Patch(AccessTools.Method(typeof(SerializePersistenceSystemV2), "TriggerSave"),
                 prefix: new HarmonyMethod(typeof(SavedBuffUninstall), nameof(BeforeSerialization)));
             active = new();
+            active.retainedDigest = Plugin.Instance.Config.Bind("DisposableBuffUninstall", "Revision2Digest", "",
+                "Exact retained revision-2 buff declaration digest. Empty selects the legacy revision-5 fixture.").Value;
             InstallReadGuard();
         }
         catch (Exception error) { OwnedPrefabStartup.StopProtectedServer(error); }
@@ -76,7 +81,19 @@ internal sealed partial class SavedBuffUninstall
 
     static CustomPrefabManifestEntry VerifyDeclaration()
     {
-        var entry = CustomPrefabManifestStore.Default.Load().Entries.Single(e => e.GeneratedPrefabGuid == Generated);
+        var entries = CustomPrefabManifestStore.Default.Load().Entries;
+        if (!string.IsNullOrEmpty(active.retainedDigest))
+        {
+            var selected = RetainedRootRecipe.SelectBuffForRemoval(entries, active.retainedDigest, e =>
+                IL2CPPChainloader.Instance.Plugins.ContainsKey(e.ProviderId) ||
+                CustomPrefabRegistry.ActiveRegistrations.Any(r => r.ProviderId == e.ProviderId || r.GeneratedPrefabGuid == e.GeneratedPrefabGuid),
+                Paths.PluginPath, typeof(Plugin).Assembly.Location);
+            if (active.declaration != null && active.declaration != selected)
+                throw new InvalidDataException("Retained buff declaration changed");
+            active.declaration = selected;
+            return selected;
+        }
+        var entry = entries.Single(e => e.GeneratedPrefabGuid == Generated);
         if (entry.ProviderId != Provider || entry.SourcePrefabGuid != -491593410 ||
             entry.GeneratedAssetName != "Example_RemovableBloodRage" || !entry.ClientSyncRequired ||
             entry.CleanupPolicy != CustomPrefabCleanupPolicy.PlannedRemoval ||
@@ -111,6 +128,11 @@ internal sealed partial class SavedBuffUninstall
 
     void Observe(World world)
     {
+        if (declaration != null)
+        {
+            ObserveRetained(world);
+            return;
+        }
         var em = world.EntityManager;
         if (gate.State == BuffRemovalGate.Step.Waiting)
         {
@@ -176,4 +198,55 @@ internal sealed partial class SavedBuffUninstall
         if (first || gate.State == BuffRemovalGate.Step.Cleared)
             Plugin.Logger.LogInfo($"Disposable buff uninstall {gate.State}: player={Mitch}, prefab={Generated}, revision=5, character={character.Index}:{character.Version}, instance={instance.Index}:{instance.Version}.");
     }
+    void ObserveRetained(World world)
+    {
+        var entry = VerifyDeclaration();
+        var em = world.EntityManager;
+        var game = VWorld.GetSystem<ServerScriptMapper>().GetServerGameManager();
+        var id = entry.GeneratedPrefabGuid;
+        var snapshot = BuffOwnerSnapshot.Collect(new PinnedBuffOwnerSource(em, game), id, retainedOwner?.Instance);
+        static Entity Native(BuffOwnerSnapshot.Entity key) => new() { Index = key.Index, Version = key.Version };
+        if (gate.State == BuffRemovalGate.Step.Waiting)
+        {
+            retainedOwner = RetainedBuffOwner.Request(entry, snapshot, gate, (owner, prefab) => {
+                var spawner = BuffUtility.BuffSpawner.Create(game);
+                try { return BuffUtility.TryRemoveBuff(ref spawner, spawner.CommandBuffer,
+                    new PrefabGUID(prefab).ToIdentifier(), Native(owner.Character)); }
+                finally { spawner.PlaybackAndDisposeWithoutSystemData(); }
+            });
+            worldSequence = world.SequenceNumber;
+            LogRetainedTransition();
+            return;
+        }
+
+        var witness = retainedOwner;
+        var user = snapshot.Users.Single(u => u.User == witness.User || u.LocalCharacter == witness.Character);
+        var character = snapshot.Characters.Single(c => c.Entity == witness.Character || c.User == witness.User);
+        bool ownerSame = world.SequenceNumber == worldSequence && !snapshot.Users.Any(u => u.Connected) &&
+            user.User == witness.User && user.LocalCharacter == witness.Character &&
+            character.Entity == witness.Character && character.User == witness.User &&
+            !snapshot.Transitional.Contains(witness.Character) && !snapshot.Transitional.Contains(witness.User);
+        bool found = game.TryGetBuff(Native(witness.Character), new PrefabGUID(id).ToIdentifier(), out Entity stock);
+        bool exists = em.Exists(Native(witness.Instance));
+        bool exact = snapshot.Buffs.Count <= 1 && snapshot.Buffs.All(b => b.Instance == witness.Instance && b.Target == witness.Character) &&
+            snapshot.Slots.All(s => s.Instance == witness.Instance && s.Character == witness.Character && s.Prefab == id) &&
+            (!found || stock == Native(witness.Instance));
+        if (!ownerSame || !exact || snapshot.Slots.Count > 1 || (snapshot.Buffs.Count != 0 && !exists))
+            throw gate.Refuse("Retained buff or owner changed during removal");
+        if (gate.State == BuffRemovalGate.Step.Requested)
+        {
+            gate.Observe(true, snapshot.Slots.Count, found, exact, exists, () => throw gate.Refuse("Repeated removal"));
+            if (gate.State == BuffRemovalGate.Step.Cleared)
+                LogRetainedTransition();
+        }
+        else if (exists || found || snapshot.Slots.Count != 0 || snapshot.Buffs.Count != 0)
+            throw gate.Refuse("Retained buff absence changed before save");
+    }
+
+    void LogRetainedTransition()
+    {
+        static string Pair(BuffOwnerSnapshot.Entity e) => $"{e.Index}:{e.Version}";
+        Plugin.Logger.LogInfo($"Retained buff uninstall {gate.State}: digest={declaration.PlannedRecipe.Digest}, world={worldSequence}, owner={Pair(retainedOwner.User)}, character={Pair(retainedOwner.Character)}, instance={Pair(retainedOwner.Instance)}.");
+    }
+
 }
