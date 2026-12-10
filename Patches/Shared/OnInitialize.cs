@@ -21,7 +21,8 @@ internal static class GameBootstrapPatch
         {
             if (VWorld.IsServer)
             {
-                CustomPrefabBuiltInProofDefinitions.Register();
+                if (!CustomPrefabBuiltInProofDefinitions.Initialize(CustomPrefabManifestStore.Default, out string reason))
+                    VWorld.Log.LogError($"[CustomPrefabs] Orphan cleanup blocked. {reason}");
                 VWorld.Log.LogInfo("[GameBootstrapPatch] Registering server observer systems.");
                 ObserverSystemRegistry.RegisterAll();
                 VWorld.Log.LogInfo("[GameBootstrapPatch] Server observer registration returned.");

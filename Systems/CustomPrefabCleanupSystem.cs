@@ -56,6 +56,11 @@ public sealed class CustomPrefabCleanupSystem : SystemBase
             VWorld.Log.LogError($"[CustomPrefabs.Cleanup] Cleanup blocked. {reason}");
             return;
         }
+        if (!CustomPrefabBuiltInProofDefinitions.AllowsOrphanCleanup(manifest))
+        {
+            VWorld.Log.LogError("[CustomPrefabs.Cleanup] Orphan cleanup blocked by legacy demo validation.");
+            return;
+        }
         if (manifest.Entries.Count == 0)
         {
             VWorld.Log.LogInfo("[CustomPrefabs.Cleanup] Manifest empty; no custom prefab cleanup needed.");
