@@ -92,7 +92,6 @@ internal static class GameBootstrapPatch
         }
 
         RequestResponse.Uninitialize();
-        CustomPrefabProofBuffApplier.Uninitialize();
         CustomPrefabMirrorCoordinator.Uninitialize();
 
         if (VWorld.IsServer)
@@ -129,7 +128,6 @@ internal static class GameBootstrapPatch
             VWorld.Log.LogInfo("[GameBootstrapPatch] Server-side runtime module initialization returned.");
             Players.Initialize();
             PlayerPresenceValidationProbe.Initialize();
-            CustomPrefabProofBuffApplier.Initialize();
         }
 
         if (VWorld.IsClient)

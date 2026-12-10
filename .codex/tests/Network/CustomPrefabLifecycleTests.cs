@@ -412,34 +412,10 @@ public sealed class CustomPrefabLifecycleTests
             CustomPrefabMirrorCoordinator.ShouldRetryClientMirrorRegistration(reason, attempt, maxAttempts));
     }
 
-    [Theory]
-    [InlineData(true, true, true, true, true, true, false, true)]
-    [InlineData(false, true, true, true, true, true, false, false)]
-    [InlineData(true, false, true, true, true, true, false, false)]
-    [InlineData(true, true, false, true, true, true, false, false)]
-    [InlineData(true, true, true, false, true, true, false, false)]
-    [InlineData(true, true, true, true, true, false, false, false)]
-    [InlineData(true, true, true, true, false, false, false, true)]
-    [InlineData(true, true, true, true, true, true, true, false)]
-    public void ProofBuffApplier_WaitsForCharacterRegistrationServerPrefabAndMirrorAck(
-        bool enabled,
-        bool hasCharacter,
-        bool hasRegistration,
-        bool serverPrefabRegistered,
-        bool clientSyncRequired,
-        bool clientMirrorSucceeded,
-        bool alreadyApplied,
-        bool expected)
+    [Fact]
+    public void ShippingAssembly_ExcludesProofBuffApplier()
     {
-        Assert.Equal(
-            expected,
-            CustomPrefabProofBuffApplier.CanAttemptApply(
-                enabled,
-                hasCharacter,
-                hasRegistration,
-                serverPrefabRegistered,
-                clientSyncRequired,
-                clientMirrorSucceeded,
-                alreadyApplied));
+        var assembly = typeof(CustomPrefabBuiltInProofDefinitions).Assembly;
+        Assert.Null(assembly.GetType("Emberglass.CustomPrefabs.CustomPrefabProofBuffApplier"));
     }
 }
