@@ -21,6 +21,12 @@ Candidate core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57
 
 **Mismatch refusal is offline-qualified only.** The startup fixture verifies that a conflicting legacy entry blocks orphan cleanup before destruction.
 
+### Paired boot with the migrated Stone1 enrollment
+
+Candidate core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` passed a same-host, server-first 600/0 boot on a disposable copy of `81F59CB1…1625AED`. Both ends used that core. The server alone loaded StoneConsumer with the retained 0.5.0 declaration and its exact 0.4.0 `.pre-migration` backup.
+
+The server verified Stone registration before the file read and at loader return. The client matched Stone index **1049** and the stock session before its first Receive, which returned successfully. Mitch confirmed exactly one Stone in slot 12 with the stock icon, name and tooltip description. The run completed with zero saves, regrants or retries. Both processes exited under runner control, and all 69 original profile files and both loader logs verified before the three locks were released. [Migrated Stone1 boot closeout, SHA-256 `02CE2E54A2805CD0100993FDEB1B02CE4E4C1F8B8916165FADF4243391D98C4B`](file:///C:/Users/mitch/AppData/Local/Emberglass/MigratedStone1Boot02/live01/closeout.json)
+
 ## Canonical flow
 
 1. Keep repo-local version metadata aligned:
