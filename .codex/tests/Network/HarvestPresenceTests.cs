@@ -73,6 +73,7 @@ public class HarvestPresenceTests
     [Fact]
     public void ServerAuthorRoundTrip()
     {
+        if (StockFixtureProcess.RunInServer(nameof(ServerAuthorRoundTrip))) return;
         Layouts("server");
         var author=Assembly.LoadFrom(Path.Combine(Fixture,"server","HarvestAuthor.dll")).GetType("HarvestAuthor.RecipeEdits",true)!;
         var notices=author.GetField("Notices")!;
@@ -102,6 +103,7 @@ public class HarvestPresenceTests
             Assert.Equal(Cases.Length,packets.Count);
             for(int i=0;i<cases.Count;i++) Send(Path.Combine(path,$"{i}.offer"), packets[cases[i].GeneratedPrefabGuid]);
             var start=new ProcessStartInfo("dotnet"){UseShellExecute=false};
+            start.Environment[StockFixtureProcess.Role] = "client";
             start.ArgumentList.Add("vstest");
             start.ArgumentList.Add(typeof(HarvestPresenceTests).Assembly.Location);
             start.ArgumentList.Add("--Tests:PresenceCoreOnlyClient");

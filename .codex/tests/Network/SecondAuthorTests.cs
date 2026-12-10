@@ -25,6 +25,7 @@ public class SecondAuthorTests
     [Fact]
     public void SecondAuthorRoundTrip()
     {
+        if (StockFixtureProcess.RunInServer(nameof(SecondAuthorRoundTrip))) return;
         LoadLayouts("server");
         var author = Assembly.LoadFrom(Path.Combine(Fixture, "server", "HarvestAuthor.dll"));
         var api = author.GetType("HarvestAuthor.RecipeEdits", true)!;
@@ -51,6 +52,7 @@ public class SecondAuthorTests
             var exchange = Directory.CreateDirectory(Path.Combine(Fixture, Guid.NewGuid().ToString("N"))).FullName;
             Write(Path.Combine(exchange,"offer.json"), offer);
             var start = new ProcessStartInfo("dotnet") { UseShellExecute = false };
+            start.Environment[StockFixtureProcess.Role] = "client";
             start.ArgumentList.Add("vstest");
             start.ArgumentList.Add(typeof(SecondAuthorTests).Assembly.Location);
             start.ArgumentList.Add("--Tests:CoreOnlyClientReadsClone");

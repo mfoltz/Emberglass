@@ -6,10 +6,15 @@ namespace Emberglass.Tests.Network;
 [Collection("Assembly setup")]
 public class StockOfferTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RegisteredCloneReadbackControlsExactOffer(bool reverse)
+    [Fact]
+    public void RegisteredCloneReadbackControlsExactOffer()
+    {
+        if (StockFixtureProcess.RunInServer(nameof(RegisteredCloneReadbackControlsExactOffer))) return;
+        CheckOffer(false);
+        CheckOffer(true);
+    }
+
+    static void CheckOffer(bool reverse)
     {
         try
         {
