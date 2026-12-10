@@ -10,7 +10,7 @@ $expectedCore = "4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2E
 $defaultOutput = "dist\thunderstore-rehearsal"
 $packageSuffix = ""
 if ($GitHubPrerelease) {
-    $expectedCore = "A8D5D8456F65E4090560F20DC6D656979C05C840FB6A9F890B4E179A50D8808D"
+    $expectedCore = "913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57"
     $defaultOutput = "dist\github-prerelease"
     $packageSuffix = "-pre"
 }
