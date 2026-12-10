@@ -11,6 +11,38 @@ Status meanings:
 
 ## Emberglass.API.Shared
 
+### Stock root recipes (experimental)
+
+A server-only mod can call `PrefabRecipe.DeclareStockRoot` during plugin load.
+The client needs Emberglass and the same supported stock layouts. For example:
+
+```csharp
+var recipe = PrefabRecipe.DeclareStockRoot(pluginGuid, "My_OrderedRecipe", sourceGuid, 1, root =>
+{
+    root.SetComponent(new ProjectM.Age { Value = 9.5f });
+    root.SetBuffer(new ProjectM.RecipeRequirementBuffer[]
+    {
+        new() { Guid = boneGuid, Amount = 2 },
+        new() { Guid = hideGuid, Amount = 6 }
+    });
+});
+recipe.ClientReady += player => OnRecipeReady(player);
+```
+
+Use `AddComponent<T>()` or `AddBuffer<T>()` to ensure presence and preserve inherited
+values. A missing component starts at zero and a missing buffer starts empty.
+Set replaces the complete value or ordered buffer. An empty array keeps the buffer
+present. Remove drops the component or buffer. Client readiness requires matching
+clone readback for the authenticated offer on that connection.
+
+Each declaration applies to the root on both ends and uses quarantine cleanup.
+It accepts up to two distinct stock types, 32 buffer elements, and 1,024 encoded
+bytes. Supported layouts are unmanaged `ProjectM.Shared` value types with
+contiguous public fields composed of 32-bit integers, floats, or nested supported
+values. Runtime checks also verify the ECS category and element size. Zero-sized
+tags, reference-bearing layouts, and linked-child edits are outside this path.
+Use the existing planned-removal API for its documented fixture.
+
 | API | Status | Notes |
 | --- | --- | --- |
 | `VNetwork` | Stable | Typed packet registration, send helpers, ready events, and request/response helpers for the networking beta. Prefer callback request helpers for Unity/IL2CPP/ECS-facing code; `SendRequestAsync` remains available for compatibility and completes through the main-thread invoker when one is available. |
