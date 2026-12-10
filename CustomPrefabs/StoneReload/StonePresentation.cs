@@ -13,7 +13,6 @@ internal static partial class StoneClient
 {
     private static Entity presentationRequest;
     private static nint presentationSystem, sourceObject;
-    private static ClientReady? readyForPresentation;
     private static bool presentationPosted, presentationEntered, presentationDone;
 
     // The stock job walks 16-byte RegisterManagedDataEvent rows.
@@ -43,10 +42,9 @@ internal static partial class StoneClient
         return source!;
     }
 
-    private static unsafe void PostPresentation(World world, ClientReady? ready)
+    private static unsafe void PostPresentation(World world)
     {
-        Probe.Require(presentationRequest == Entity.Null && readyForPresentation == null
-            && (ready != null ? ready.World == worldSequence : ordinaryProof != null) && InTime, "stone-presentation-post-scope");
+        Probe.Require(presentationRequest == Entity.Null && InTime, "stone-presentation-post-scope");
         var credit = Budget.Begin(ClientWork.PresentationPost);
         var manager = credit.Read(() => world!.EntityManager);
         var type = credit.Read(Il2CppType.Of<ManagedDataSystem>);
@@ -89,7 +87,6 @@ internal static partial class StoneClient
         credit.Charge();
         manager.SetComponentDataRaw(owned, eventIndex, &payload, sizeof(PresentationEvent));
         sourceObject = source.Pointer;
-        readyForPresentation = ready;
         presentationRequest = owned;
         presentationPosted = true;
     }
@@ -154,10 +151,7 @@ internal static partial class StoneClient
                 && generated != null && generated.Pointer == sourceObject && source.Pointer == sourceObject,
                 "stone-presentation-binding-or-request");
             _ = Budget.Begin(ClientWork.Record);
-            if (readyForPresentation != null)
-                Probe.Write(Probe.PresentationFile, new StonePresentation(readyForPresentation,
-                    presentationRequest.Index, presentationRequest.Version, true));
-            else Plugin.Logger.LogInfo("Stone stock presentation verified on the client.");
+            Plugin.Logger.LogInfo("Stone stock presentation verified on the client.");
             sourceObject = 0;
             itemMapSystem = 0;
             presentationDone = true;

@@ -5,12 +5,6 @@ using System.Text.Json;
 
 namespace Emberglass.CustomPrefabs.StoneReload;
 
-internal sealed record StonePresentation(ClientReady Ready, int RequestIndex, int RequestVersion, bool StockBound)
-{
-    internal bool Matches(ClientReady expected) =>
-        Ready == expected && RequestIndex > 0 && RequestVersion > 0 && StockBound;
-}
-
 internal sealed record InventoryReadPermit(StoneIndexReceipt Server, string ClientReadyHash, string PresentationHash, long DeadlineTicks)
 {
     internal bool Matches(StoneIndexReceipt expected, long now) =>

@@ -48,3 +48,22 @@ internal sealed record ClientReady(string ActivationSHA256, OwnerStamp Client, u
         => Client == activation.Client && ActivationSHA256 == hash && World > 0 && Guid == activation.Server.Guid
         && activation.MatchesIndex(Index, ReverseGuid) && RequestAbsent && ItemMapVerified && NormalReceive;
 }
+
+internal sealed record StonePresentation(ClientReady Ready, int RequestIndex, int RequestVersion, bool StockBound)
+{
+    internal bool Matches(ClientReady expected) =>
+        Ready == expected && RequestIndex > 0 && RequestVersion > 0 && StockBound;
+}
+
+internal static partial class Probe
+{
+    internal const string ClientActivationVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_CLIENT_ACTIVATION";
+    internal const string ClientKeyVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_CLIENT_KEY";
+    internal const string ClientImage = @"C:\Program Files (x86)\Steam\steamapps\common\VRisingCodex\VRising.exe";
+    internal const string ClientHash = "3DE8B0D2DF0AEE1669B04CB149F7183CBCEA25266208D3DBDBC06B613A300E53";
+    internal static string ClientActivationFile => Path.Combine(Evidence, "client-activation.json");
+    internal static string ClientInstalledFile => Path.Combine(Evidence, "client-installed.json");
+    internal static string ClientReadyFile => Path.Combine(Evidence, "client-ready.json");
+    internal static string ClientFaultFile => Path.Combine(Evidence, "client-refusal.json");
+    internal static string PresentationFile => Path.Combine(Evidence, "stone-presentation.json");
+}

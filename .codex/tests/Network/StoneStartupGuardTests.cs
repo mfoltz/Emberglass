@@ -173,6 +173,16 @@ public sealed class StoneStartupGuardTests
         Assert.Equal(592L, ClientStoneBudget.Check().Contexts);
     }
 
+    [Fact]
+    public void ShippingAssemblyExcludesStoneClientLauncher()
+    {
+        using var module = ModuleDefinition.ReadModule(typeof(ManagedPrefabConfig).Assembly.Location);
+        var client = module.Types.Single(type => type.Name == "StoneClient");
+        Assert.DoesNotContain(client.Methods, method => method.Name == "Activate");
+        Assert.DoesNotContain(module.Types, type => type.Namespace == client.Namespace &&
+            type.Name is "ClientActivation" or "SealedActivation" or "ClientInstalled" or "ClientReady" or "StonePresentation");
+    }
+
     // Inspect the actual release DLL without invoking game hooks or terminating the test host.
     [Theory]
     [InlineData("Plugin", "Load", "InitializeOrdinaryServer InitializeOrdinaryClient ConfigureTransferSettings Initialize")]
@@ -185,8 +195,11 @@ public sealed class StoneStartupGuardTests
     [InlineData("StoneServer", "Readback", "stone-request-retirement Require stone-item-map-readback Require")]
     [InlineData("StoneServer", "ForwardFileRead", "RequireConsumerDecision get_FirstRetirementVerified stone-file-invocation Require stone-file-path Require Readback stone-delay-index-drift Require Invoke")]
     [InlineData("StoneServer", "AfterOrdinaryLoader", "Readback PublishOrdinaryIndex")]
-    [InlineData("StoneClient", "ArmOrdinary", "Request InstallHooks")]
-    [InlineData("StoneClient", "BeforeReceive", "client-receive-before-registration Require Matches client-stock-session-or-index-mismatch Require VerifyStockItemMap")]
+    [InlineData("StoneClient", "ArmOrdinary", "Request stone-local-index-profile Require InstallHooks")]
+    [InlineData("StoneClient", "BeforeReceive", "get_InTime client-receive-before-registration Require client-session-world Require Copy Matches client-stock-session-or-index-mismatch Require get_MaxAmount VerifyStockItemMap")]
+    [InlineData("StoneClient", "AfterReceive", "Normal client-receive-return Require PostPresentation")]
+    [InlineData("StoneClient", "PostPresentation", "get_InTime stone-presentation-post-scope Require SourcePresentation AddComponentObject SetComponentDataRaw")]
+    [InlineData("StoneClient", "AfterPresentation", "Normal stone-presentation-original Require SourcePresentation stone-presentation-binding-or-request Require")]
     public void CompiledGuardOrder(string type, string method, string expectedOrder)
     {
         using var module = ModuleDefinition.ReadModule(typeof(ManagedPrefabConfig).Assembly.Location);

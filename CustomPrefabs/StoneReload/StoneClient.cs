@@ -1,8 +1,6 @@
 #nullable enable
 
-using System.Diagnostics;
 using System.Reflection;
-using System.Security.Cryptography;
 using HarmonyLib;
 using Emberglass.Network;
 using Il2CppInterop.Runtime;
@@ -17,14 +15,10 @@ namespace Emberglass.CustomPrefabs.StoneReload;
 internal static partial class StoneClient
 {
     private static readonly ClientStoneBudget Budget=new();
-    private static ClientActivation? activation;
     private static LocalIndexProof? ordinaryProof;
     private static ClientBootstrapSystem? bootstrap;
     private static long ordinaryDeadline;
-    private static bool InTime => ordinaryProof != null ? Environment.TickCount64 < ordinaryDeadline
-        : activation != null && DateTime.UtcNow.Ticks < activation.DeadlineTicks;
-    private static int ExpectedMaxAmount => ordinaryProof?.MaxAmount ?? activation!.Server.StockMaxAmount;
-    private static string? activationHash;
+    private static bool InTime => ordinaryProof != null && Environment.TickCount64 < ordinaryDeadline;
     private static int thread;
     private static Entity root, prefabRequest, itemRequest;
     private static nint itemMapSystem;
@@ -35,7 +29,7 @@ internal static partial class StoneClient
     private struct Call
     {
         internal bool Witness, Returned, Ran;
-        internal int Index, Reverse;
+        internal int Index;
         internal bool Normal(Exception? fault) => Witness && Returned && Ran && fault==null;
     }
 
@@ -90,7 +84,7 @@ internal static partial class StoneClient
     {
         __state=default;
         if(posting)Refuse(StoneStage.Post,new StoneCheckFailure("client-registration-reentry"));
-        if(OwnedPrefabStartup.ExplicitRegistration || posted || (activation==null && ordinaryProof==null))return;
+        if (OwnedPrefabStartup.ExplicitRegistration || posted || ordinaryProof is not { } proof) return;
         var stage=StoneStage.Source;
         try
         {
@@ -123,7 +117,7 @@ internal static partial class StoneClient
             credit.Charge();
             var item=*raw;
             Probe.Require(item.Entity.Index==0 && item.Entity.Version==0 && item.ItemTypeGUID._Value==sourceKey._Value
-                && item.MaxAmount==ExpectedMaxAmount,
+                && item.MaxAmount == proof.MaxAmount,
                 "client-source-item-values");
             worldSequence=credit.Read(()=>world.SequenceNumber);
             stage=StoneStage.Post;
@@ -131,13 +125,11 @@ internal static partial class StoneClient
             try
             {
                 var write = Budget.Begin(ClientWork.Post);
-                if (ordinaryProof != null)
-                {
-                    var type = write.Read(Il2CppType.Of<ClientBootstrapSystem>);
-                    var system = write.Read(() => world.GetExistingSystemManaged(type));
-                    bootstrap = write.Read(() => system.TryCast<ClientBootstrapSystem>());
-                    Probe.Require(bootstrap != null && write.Read(() => bootstrap!.World.SequenceNumber) == worldSequence, "stone-client-session-world");
-                }
+                var type = write.Read(Il2CppType.Of<ClientBootstrapSystem>);
+                var system = write.Read(() => world.GetExistingSystemManaged(type));
+                bootstrap = write.Read(() => system.TryCast<ClientBootstrapSystem>());
+                Probe.Require(bootstrap != null && write.Read(() => bootstrap!.World.SequenceNumber) == worldSequence,
+                    "stone-client-session-world");
                 Post(manager,source,index,item,write);
             }
             finally { posting=false; }
@@ -206,6 +198,7 @@ internal static partial class StoneClient
             MatchThread();
             Probe.Require(!receiveEntered && registered && InTime,
                 "client-receive-before-registration");
+            var proof = ordinaryProof!;
             receiveEntered=true;
             var credit=Budget.Begin(ClientWork.Receive);
             var world=credit.Read(()=>__instance.World);
@@ -242,17 +235,13 @@ internal static partial class StoneClient
             Probe.Require(count is >0 and <=65536 && credit.Read(()=>key.ItemToIndex.TryGetValue(Key,out found))
                 && found>=0 && found<count,"client-item-key-missing");
             int reverse=credit.Read(()=>key.Items[found]._Value);
-            if (ordinaryProof is { } proof)
-            {
-                Probe.Require(bootstrap != null && credit.Read(() => bootstrap!.World.SequenceNumber) == worldSequence,
-                    "client-session-world");
-                var session = credit.Read(() => bootstrap!.SessionGuid);
-                Probe.Require(proof.Matches(StockSession.Copy(session), found, reverse),
-                    "client-stock-session-or-index-mismatch");
-            }
-            else Probe.Require(activation!.MatchesIndex(found,reverse),"client-item-key-mismatch");
-            VerifyStockItemMap(world!,credit);
-            __state=new Call{Witness=true,Index=found,Reverse=reverse};
+            Probe.Require(bootstrap != null && credit.Read(() => bootstrap!.World.SequenceNumber) == worldSequence,
+                "client-session-world");
+            var session = credit.Read(() => bootstrap!.SessionGuid);
+            Probe.Require(proof.Matches(StockSession.Copy(session), found, reverse),
+                "client-stock-session-or-index-mismatch");
+            VerifyStockItemMap(world!, credit, proof.MaxAmount);
+            __state = new Call { Witness = true, Index = found };
             return true;
         }
         catch(Exception failure){Refuse(StoneStage.Receive,failure);return false;}
@@ -269,22 +258,15 @@ internal static partial class StoneClient
             Probe.Require(__state.Normal(__exception) && !received && world!=null
                 && credit.Read(()=>world.IsCreated) && credit.Read(()=>world.SequenceNumber)==worldSequence,"client-receive-return");
             _=Budget.Begin(ClientWork.Record);
-            ClientReady? ready = null;
-            if (activation != null)
-            {
-                ready = new ClientReady(activationHash!,activation.Client,worldSequence,Key._Value,
-                    __state.Index,__state.Reverse,true,true,true);
-                Probe.Write(Probe.ClientReadyFile, ready);
-            }
-            else Plugin.Logger.LogInfo($"Stone index {__state.Index} and stock session matched before first Receive. Stock Receive returned.");
-            received=true;
-            PostPresentation(world!, ready);
+            Plugin.Logger.LogInfo($"Stone index {__state.Index} and stock session matched before first Receive. Stock Receive returned.");
+            received = true;
+            PostPresentation(world!);
         }
         catch(Exception failure){Refuse(received ? StoneStage.PresentationPost : StoneStage.ReceiveReturn,failure);}
         return __exception;
     }
 
-    private static void VerifyStockItemMap(World world, StoneBudget.Credit credit)
+    private static void VerifyStockItemMap(World world, StoneBudget.Credit credit, int expectedMaxAmount)
     {
         var data = TooltipData(world, credit);
         var map = credit.Read(() => data.ItemHashLookupMap);
@@ -298,7 +280,7 @@ internal static partial class StoneClient
                 && stock.ItemTypeGUID._Value == stockKey._Value, "client-stock-item-map-row");
             Probe.Require(credit.Read(() => StoneItemAbi.TryLookup(map, Key, out generated))
                 && generated.ItemTypeGUID._Value == Key._Value, "client-generated-item-map-row");
-            Probe.Require(stock.MaxAmount == ExpectedMaxAmount
+            Probe.Require(stock.MaxAmount == expectedMaxAmount
                 && SameItem(generated, stock), "client-generated-item-map-values");
             itemMapSystem = credit.Read(() => data.Pointer);
             Probe.Require(itemMapSystem != 0, "client-item-map-owner");
@@ -321,11 +303,8 @@ internal static partial class StoneClient
     {
         try
         {
-            if(Budget.Refusal())
-            {
-                if (activation is { } evidence) Probe.Write(Probe.ClientFaultFile,StoneRefusalReceipt.Capture(evidence.Client,stage,failure));
-                else Plugin.Logger.LogFatal($"Protected Stone client refused at {stage} ({failure.Message}). Restore the compatible server and client configuration before reconnecting.");
-            }
+            if (Budget.Refusal())
+                Plugin.Logger.LogFatal($"Protected Stone client refused at {stage} ({failure.Message}). Restore the compatible server and client configuration before reconnecting.");
         }
         catch(Exception){ }
         Probe.Refuse();

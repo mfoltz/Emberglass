@@ -16,12 +16,8 @@ internal static partial class Probe
     internal const string OwnerVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_OWNER";
     internal const string NonceVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_NONCE";
     internal const string ArmVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_ARM";
-    internal const string ClientActivationVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_CLIENT_ACTIVATION";
-    internal const string ClientKeyVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_CLIENT_KEY";
     internal const string ServerImage = @"C:\Program Files (x86)\Steam\steamapps\common\VRisingDedicatedServerCodex\VRisingServer.exe";
     internal const string ServerHash = "7D0FEA00D454AFBB9FEF16C5D2AAD023EA07D41EB38A860D6072142B18F6F2F1";
-    internal const string ClientImage = @"C:\Program Files (x86)\Steam\steamapps\common\VRisingCodex\VRising.exe";
-    internal const string ClientHash = "3DE8B0D2DF0AEE1669B04CB149F7183CBCEA25266208D3DBDBC06B613A300E53";
     internal static string Run { get; private set; } = "offline-fixture";
     private const string SlotName = "stone-stock-reload";
     internal const string WorkspaceVariable = ProtectedStartupProcess.WorkspaceVariable;
@@ -53,14 +49,9 @@ internal static partial class Probe
     internal static string ReturnFile => Path.Combine(Evidence, "remap-return.json");
     internal static string IndexFile => Path.Combine(Evidence, "stone-index.json");
     internal static string FaultFile => Path.Combine(Evidence, "stone-refusal.json");
-    internal static string ClientActivationFile => Path.Combine(Evidence, "client-activation.json");
-    internal static string ClientInstalledFile => Path.Combine(Evidence, "client-installed.json");
-    internal static string ClientReadyFile => Path.Combine(Evidence, "client-ready.json");
-    internal static string ClientFaultFile => Path.Combine(Evidence, "client-refusal.json");
     internal const string SeedHash = "D36D65F7FC92CCACEFC81A1F3A5D2B7BFD887BC95C9090372B69556D48A823BC";
     internal const long SeedLength = 7272554;
     internal const string InventoryReadKeyVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_INVENTORY_READ_KEY";
-    internal static string PresentationFile => Path.Combine(Evidence, "stone-presentation.json");
     internal static string InventoryReadPermitFile => Path.Combine(Evidence, "stone-inventory-read-permit.json");
     internal static string LoadedStackFile => Path.Combine(Evidence, "stone-loaded-stack.json");
     internal const uint RefusalCode = ProtectedStartupProcess.RefusalCode;

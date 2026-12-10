@@ -14,6 +14,8 @@ using Unity.Entities;
 
 namespace Emberglass.CustomPrefabs.StoneReload;
 
+// Historical launcher source for the client implementation at 32d240e.
+// Use that revision's source together when reconstructing the proof.
 internal static partial class StoneClient
 {
     internal static void Activate()
