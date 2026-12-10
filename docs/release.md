@@ -10,7 +10,14 @@ Run the Build workflow manually on the candidate branch to build the ZIP, verify
 
 Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expects loose release assets and an earlier core pin. Skip the Thunderstore rehearsal and publication steps below for this candidate.
 
-The HarvestAuthor revision-2 uninstall passed on a locally tested successor. It removed one declared buff from its unique offline owner with the consumer absent. Stock loaded the cleaned save and completed another autosave. Qualification applies to that enrollment and core. Integration commit `1f7075b` reproduced the live-tested DLL byte-for-byte and passed 333 offline tests. Later startup changes require their own qualification before packaging. [API guide and evidence](API.md#harvestauthor-revision-2-planned-uninstall) · [Stock reload closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/closeout.json)
+### Planned buff uninstall on the candidate core
+
+Core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` passed planned uninstall for the two enrollments below. In each server-only run, with the consumer absent, Emberglass requested removal once and verified clearance before the first autosave. Recovery preserved the cleaned save and verified all 56 original server files and the original loader log before releasing both locks. A stock server then loaded a fresh copy of those exact bytes with Emberglass and the consumer absent and completed one 180/0 autosave.
+
+- **Revision-5 buff (`example.plainclone`), Mitch’s saved buff.** Cleaned save `C09B1B7E…01A46BF5`, completed stock autosave `5D6CEE96…1B8B4D82`. [Removal](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136Rev5Removal01/live01/observed.json) · [Recovery](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136Rev5Removal01/live01/recovery-01/recovered.json) · [Stock reload](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136Rev5Stock01/evidence/closeout.json)
+- **HarvestAuthor revision 2 (`example.harvest`), one buff on its unique offline owner.** Cleaned save `BDF52C15…476269BC`, completed stock autosave `085217FF…980F39F3`. [Removal](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136HarvestRemoval01/live01/observed.json) · [Recovery](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136HarvestRemoval01/live01/recovery-01/recovered.json) · [Stock reload](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136HarvestStock01/evidence/closeout.json)
+
+The earlier HarvestAuthor qualification on integration commit `1f7075b` included a byte-identical rebuild and 333 offline tests. [API guide and earlier evidence](API.md#harvestauthor-revision-2-planned-uninstall)
 
 ### Built-in Blood Rage demo on server startup
 

@@ -4,14 +4,17 @@ Emberglass is a networking beta for [V Rising](https://playvrising.com/) mods bu
 
 ## Project Overview
 
-The beta is being prepared for [Thunderstore][thunderstore] and GitHub Releases and currently focuses on:
+Emberglass 0.5.0 targets a GitHub pre-release. Thunderstore publication is deferred.
 
 * Typed packet networking via `VNetwork`; see [Networking Examples](docs/networking-examples.md) for primitive-first guidance.
 * Authenticated handshake setup with a client-side trust-on-first-use pin, plus an advanced explicit server public-key override.
 * Runtime plugin sharing of preloaded mods from servers to clients.
 * Custom keybind and menu option helpers.
+* Experimental `PrefabRecipe.DeclareStockRoot` for server-only mods. A client running Emberglass verifies the declared component and ordered buffer edits before the author receives `ClientReady`. [Supported layouts and example](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/API.md#stock-root-recipes-experimental)
 
 For this beta, `VNetwork` is the headline stable public surface. Other APIs remain useful, but consumers should treat them according to the stability labels in the API inventory instead of assuming the whole assembly has the same release promise.
+
+On the pinned Windows build, planned uninstall was verified for the revision-5 example buff and HarvestAuthor revision-2 enrollment. Each test removed one saved buff with its consumer absent, then reloaded the cleaned save with stock and completed another autosave. [Tested enrollments](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/release.md#planned-buff-uninstall-on-the-candidate-core)
 
 ## Optional Stone play profile
 
