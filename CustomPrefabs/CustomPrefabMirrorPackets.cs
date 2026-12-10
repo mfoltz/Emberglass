@@ -50,6 +50,27 @@ internal sealed class CustomPrefabMirrorRecipePacket
             && RootRecipeWire.TryDecode(BuffRootV1, out plan);
     }
 
+    internal bool TryReadStock(out StockRootPlan stock)
+    {
+        stock = null;
+        if (RootFormat is not (4 or 5) || Revision <= 0 || BuffRootV1 == null || BuffRootV1.Length > 1024
+            || StockDigest != StockRootPlan.Digest(BuffRootV1) || !Guid.TryParseExact(OfferId, "N", out _)
+            || !ClientSyncRequired || CleanupPolicy != (int)CustomPrefabCleanupPolicy.Quarantine) return false;
+        try
+        {
+            var parsed = StockRootPlan.Decode(BuffRootV1);
+            if (parsed.HasPresence != (RootFormat == 5)) return false;
+            if (parsed.HasPresence && (StockStateDigest?.Length != 64 || !StockStateDigest.All(Uri.IsHexDigit))) return false;
+            parsed.OfferedStateDigest = parsed.HasPresence ? StockStateDigest : parsed.PayloadDigest;
+            stock = parsed;
+            return true;
+        }
+        catch (InvalidDataException) { return false; }
+    }
+
+    public string StockStateDigest { get; set; }
+    public string StockDigest { get; set; } = string.Empty;
+
     public byte[] BuffRootV1 { get; set; }
     public bool ClientSyncRequired { get; set; }
 

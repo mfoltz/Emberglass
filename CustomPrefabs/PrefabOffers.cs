@@ -19,7 +19,7 @@ internal static class PrefabOffers
     static bool closed;
 
     internal static PrefabRecipe Declare(string provider, string name, int source, int revision, BuffRootEdit edit = null, PrefabRootBuilder builder = null,
-        CustomPrefabCleanupPolicy policy = CustomPrefabCleanupPolicy.Quarantine)
+        CustomPrefabCleanupPolicy policy = CustomPrefabCleanupPolicy.Quarantine, StockRootPlan stock = null)
     {
         var server = builder?.ForWorld(PrefabEditTargets.Server);
         var client = builder?.ForWorld(PrefabEditTargets.Client);
@@ -29,7 +29,7 @@ internal static class PrefabOffers
         if (source == 0 || revision <= 0) throw new ArgumentOutOfRangeException(source == 0 ? nameof(source) : nameof(revision));
         if (Recipes.TryGetValue((provider, name), out var existing))
         {
-            if (existing.Revision == revision && existing.Registration.SourcePrefabGuid == source && existing.Edit == edit && existing.Registration.CleanupPolicy == policy &&
+            if (existing.Revision == revision && existing.Registration.SourcePrefabGuid == source && existing.Edit == edit && existing.StockPlan?.PayloadDigest == stock?.PayloadDigest && existing.Registration.CleanupPolicy == policy &&
                 SamePlan(existing.ServerPlan, server) && SamePlan(existing.ClientPlan, client)) return existing;
             throw new InvalidOperationException("Conflicting prefab recipe.");
         }
@@ -38,7 +38,7 @@ internal static class PrefabOffers
         var registration = CustomPrefabRegistration.Create(definition);
         if (CustomPrefabRegistry.ActiveRegistrations.Any(r => r.GeneratedPrefabGuid == registration.GeneratedPrefabGuid))
             throw new InvalidOperationException("Generated prefab GUID already registered.");
-        var recipe = new PrefabRecipe(CustomPrefabRegistry.Register(definition), revision) { Edit = edit, ServerPlan = server, ClientPlan = client };
+        var recipe = new PrefabRecipe(CustomPrefabRegistry.Register(definition), revision) { StockPlan = stock, Edit = edit, ServerPlan = server, ClientPlan = client };
         Recipes.Add((provider, name), recipe);
         ByGuid.Add(recipe.GeneratedPrefabGuid, recipe);
         return recipe;
@@ -52,7 +52,7 @@ internal static class PrefabOffers
     internal static bool Owns(int id) => ByGuid.ContainsKey(id);
     internal static void ServerRegistered(int id)
     {
-        if (!ByGuid.TryGetValue(id, out var recipe) || (recipe.Edit != null && recipe.RegisteredValues == null) || (recipe.ClientPlan != null && recipe.ExpectedClientDigest == null) || !Registered.Add(recipe)) return;
+        if (!ByGuid.TryGetValue(id, out var recipe) || (recipe.Edit != null && recipe.RegisteredValues == null) || ((recipe.ClientPlan != null || recipe.StockPlan != null) && recipe.ExpectedClientDigest == null) || !Registered.Add(recipe)) return;
         foreach (var connection in Connections.Values) Offer(connection, recipe);
     }
 
@@ -68,6 +68,13 @@ internal static class PrefabOffers
         var packet = CustomPrefabMirrorCoordinator.CreateRecipePacket(recipe.Registration);
         packet.BuffRootV1 = recipe.ClientPlan == null ? recipe.RegisteredValues?.Encode() : RootRecipeWire.Encode(recipe.ClientPlan);
         if (recipe.ClientPlan != null) packet.RootFormat = packet.BuffRootV1[1];
+        if (recipe.StockPlan != null)
+        {
+            packet.RootFormat = recipe.StockPlan.HasPresence ? (byte)5 : (byte)4;
+            packet.StockStateDigest = recipe.ExpectedClientDigest;
+            packet.StockDigest = recipe.StockPlan.PayloadDigest;
+            packet.BuffRootV1 = StockRootPlan.Encode(recipe.StockPlan.Rows);
+        }
         packet.Revision = recipe.Revision;
         packet.OfferId = Guid.NewGuid().ToString("N");
         connection.Pending.Add(recipe.GeneratedPrefabGuid, (packet.OfferId, recipe.ExpectedClientDigest ?? recipe.RegisteredValues?.Digest()));

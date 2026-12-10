@@ -181,22 +181,25 @@ internal static class CustomPrefabMirrorCoordinator
             return;
         }
 
-        if (!packet.TryReadRoot(out var root, out var plan))
+        StockRootPlan stock = null;
+        BuffRootValues root = null;
+        RootOperation[] plan = null;
+        if (!(packet.RootFormat is 4 or 5 ? packet.TryReadStock(out stock) : packet.TryReadRoot(out root, out plan)))
         {
             SendAck(packet, false, "invalid root edits");
             return;
         }
-        RegisterMirrorRecipeWithRetry(registration, packet, root, plan, VNetwork.ClientSessionGeneration).Run();
+        RegisterMirrorRecipeWithRetry(registration, packet, root, plan, stock, VNetwork.ClientSessionGeneration).Run();
     }
 
-    static IEnumerator RegisterMirrorRecipeWithRetry(CustomPrefabRegistration registration, CustomPrefabMirrorRecipePacket packet, BuffRootValues root, RootOperation[] plan, long generation)
+    static IEnumerator RegisterMirrorRecipeWithRetry(CustomPrefabRegistration registration, CustomPrefabMirrorRecipePacket packet, BuffRootValues root, RootOperation[] plan, StockRootPlan stock, long generation)
     {
         for (int attempt = 1; attempt <= ClientMirrorRegistrationMaxAttempts; attempt++)
         {
             try
             {
                 if (generation != VNetwork.ClientSessionGeneration) yield break;
-                CustomPrefabRegistrar registrar = new(CustomPrefabManifestStore.Default, root, plan);
+                CustomPrefabRegistrar registrar = new(CustomPrefabManifestStore.Default, root, plan, stock);
                 if (registrar.TryRegister(registration, recordManifest: false, out string reason))
                 {
                     if (packet.Revision > 0)

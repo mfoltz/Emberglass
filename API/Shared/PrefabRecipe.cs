@@ -38,6 +38,15 @@ public sealed class PrefabRecipe
         return PrefabOffers.Declare(providerId, name, stockPrefabGuid, revision, builder: builder, policy: policy);
     }
 
+    internal StockRootPlan StockPlan { get; init; }
+    public static PrefabRecipe DeclareStockRoot(string provider, string name, int source, int revision, Action<StockRootBuilder> configure)
+    {
+        var builder = new StockRootBuilder();
+        configure(builder);
+        var stock = StockRootPlan.Decode(StockRootPlan.Encode(builder.Rows));
+        return PrefabOffers.Declare(provider, name, source, revision, stock: stock);
+    }
+
     internal BuffRootEdit Edit { get; init; }
     internal BuffRootValues RegisteredValues { get; set; }
     public int GeneratedPrefabGuid => Registration.GeneratedPrefabGuid;

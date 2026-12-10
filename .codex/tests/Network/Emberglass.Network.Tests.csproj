@@ -25,4 +25,15 @@
   <ItemGroup>
     <None Include="../../migration-fixtures/*.declaration" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StockAuthor/StockAuthor.csproj;../HarvestAuthor/HarvestAuthor.csproj;../StockLayouts/ProjectM.Shared/ProjectM.Shared.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyStockRootFixtures" AfterTargets="Build">
+    <ItemGroup>
+      <Layouts Include="../StockLayouts/ProjectM.Shared/bin/$(Configuration)/net6.0/ProjectM.Shared.dll;../StockLayouts/Stunlock.Core/bin/$(Configuration)/net6.0/Stunlock.Core.dll" />
+      <Authors Include="../StockAuthor/bin/$(Configuration)/net6.0/StockAuthor.dll;../HarvestAuthor/bin/$(Configuration)/net6.0/HarvestAuthor.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Layouts)" DestinationFolder="$(TargetDir)stock-fixture/client" />
+    <Copy SourceFiles="@(Layouts);@(Authors)" DestinationFolder="$(TargetDir)stock-fixture/server" />
+  </Target>
 </Project>
