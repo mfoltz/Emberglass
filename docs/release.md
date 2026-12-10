@@ -12,6 +12,15 @@ Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expe
 
 The HarvestAuthor revision-2 uninstall passed on a locally tested successor. It removed one declared buff from its unique offline owner with the consumer absent. Stock loaded the cleaned save and completed another autosave. Qualification applies to that enrollment and core. Integration commit `1f7075b` reproduced the live-tested DLL byte-for-byte and passed 333 offline tests. Later startup changes require their own qualification before packaging. [API guide and evidence](API.md#harvestauthor-revision-2-planned-uninstall) · [Stock reload closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/closeout.json)
 
+### Built-in Blood Rage demo on server startup
+
+Candidate core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` from commit `807ddea` passed two server-only 600/0 startup checks with Stone off and proof buff application disabled.
+
+- **Fresh install.** With no starting manifest, the server resolved stock Blood Rage, found zero generated demo clones and exited without creating a manifest. [Fresh-install closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/FreshDemoStartup01/live01/closeout.json)
+- **Exact legacy enrollment.** With the single validated `emberglass.proof.blood-rage` entry, cleanup reported zero orphans. Native readback matched the expected asset and mapped entity to exactly one generated prefab root. The 379-byte manifest remained byte-for-byte identical after exit (SHA-256 `107538979C0D333DB09F978416F8F282BDEBE67CDA6492BA42BD612023A04B66`). [Legacy-enrollment closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/LegacyDemoStartup01/live01/closeout.json)
+
+**Mismatch refusal is offline-qualified only.** The startup fixture verifies that a conflicting legacy entry blocks orphan cleanup before destruction.
+
 ## Canonical flow
 
 1. Keep repo-local version metadata aligned:
