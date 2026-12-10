@@ -1,20 +1,14 @@
 # API Inventory
 
-This document tracks the public API surface of Emberglass. Each entry is labeled as **Stable**, **Supporting**, **Experimental**, or **Deprecated**. For the networking beta, `VNetwork` is the primary public promise; other APIs are listed so consumers can make explicit stability decisions instead of treating the whole assembly as equally mature.
+## Stock root recipes (experimental)
 
-Status meanings:
-
-- **Stable**: part of the networking beta promise.
-- **Supporting**: usable public API that existing Emberglass features rely on, but not the headline beta promise.
-- **Experimental**: available for early validation, but still subject to shape changes.
-- **Deprecated**: retained for compatibility only.
-
-## Emberglass.API.Shared
-
-### Stock root recipes (experimental)
-
-A server-only mod can call `PrefabRecipe.DeclareStockRoot` during plugin load.
-The client needs Emberglass and the same supported stock layouts. For example:
+Use `PrefabRecipe.DeclareStockRoot` for a new server mod that edits supported
+stock prefab roots. Declare on the main thread during the server plugin's
+`Load()`, before prefab registration starts. Use the plugin GUID, a name unique
+within that plugin, a stock prefab GUID, and a positive recipe revision. Change
+the revision when the authored edits change. Both endpoints need a compatible
+Emberglass core and the matching stock layouts. Only the server needs the
+author plugin.
 
 ```csharp
 var recipe = PrefabRecipe.DeclareStockRoot(pluginGuid, "My_OrderedRecipe", sourceGuid, 1, root =>
@@ -29,19 +23,44 @@ var recipe = PrefabRecipe.DeclareStockRoot(pluginGuid, "My_OrderedRecipe", sourc
 recipe.ClientReady += player => OnRecipeReady(player);
 ```
 
-Use `AddComponent<T>()` or `AddBuffer<T>()` to ensure presence and preserve inherited
-values. A missing component starts at zero and a missing buffer starts empty.
-Set replaces the complete value or ordered buffer. An empty array keeps the buffer
-present. Remove drops the component or buffer. Client readiness requires matching
-clone readback for the authenticated offer on that connection.
+| Operation | Component | Buffer |
+| --- | --- | --- |
+| Ensure presence | `AddComponent<T>()` preserves the inherited value or adds a zero value | `AddBuffer<T>()` preserves inherited rows in order or adds an empty buffer |
+| Set | `SetComponent(value)` replaces the complete value | `SetBuffer(values)` replaces all rows in order. An empty array leaves the buffer present |
+| Remove | `RemoveComponent<T>()` makes the component absent | `RemoveBuffer<T>()` makes the buffer absent |
 
-Each declaration applies to the root on both ends and uses quarantine cleanup.
-It accepts up to two distinct stock types, 32 buffer elements, and 1,024 encoded
-bytes. Supported layouts are unmanaged `ProjectM.Shared` value types with
-contiguous public fields composed of 32-bit integers, floats, or nested supported
-values. Runtime checks also verify the ECS category and element size. Zero-sized
-tags, reference-bearing layouts, and linked-child edits are outside this path.
-For saved buffs, see the [revision-2 planned-uninstall evidence](#harvestauthor-revision-2-planned-uninstall). Stock-root declarations use quarantine.
+A declaration applies the same edits to the root on both endpoints. It allows
+up to two distinct stock types, 32 elements per buffer, and 1,024 encoded bytes.
+Supported layouts are unmanaged `ProjectM.Shared` value types with contiguous
+public fields composed of 32-bit integers, floats, or nested supported values.
+Emberglass also checks the ECS category and element size. Zero-sized tags,
+reference-bearing layouts, and linked-child edits are outside this builder's
+scope.
+
+The server raises `ClientReady` once per recipe on an authenticated connection
+after the client's clone readback matches the offer. The callback receives the
+player's platform ID. Use `recipe.IsReady(platformId)` on the main thread before
+using the generated prefab for that player. Disconnect or session reset expires
+readiness.
+
+First-join tests with independent server-only authors verified component
+values, ordered buffer rows, inherited values and rows, and the difference
+between empty and absent buffers on the tested builds.
+
+Stock root recipes use quarantine cleanup. The separate
+[experimental planned-removal declaration](#experimental-planned-removal-declaration)
+describes enrollment for the tested saved-buff cases.
+
+## Stability labels
+
+`VNetwork` is the stable public promise of the networking beta.
+
+- **Stable**: part of the networking beta promise.
+- **Supporting**: usable public API that existing Emberglass features rely on, but not the headline beta promise.
+- **Experimental**: available for early validation, but still subject to shape changes.
+- **Deprecated**: retained for compatibility only.
+
+## Emberglass.API.Shared
 
 | API | Status | Notes |
 | --- | --- | --- |
@@ -127,6 +146,10 @@ and "Reload required" when applicable.
 
 ## Experimental plain-clone recipes
 
+Existing mods can continue to use `Declare` for plain clones or the specialized
+`BuffRootEdit` overload. New stock root edits start with
+[`DeclareStockRoot`](#stock-root-recipes-experimental).
+
 A server-only plugin can declare a plain clone during its BepInEx `Load()` using
 `PrefabRecipe.Declare(pluginGuid, recipeName, stockPrefabGuid, revision)`.
 Declare on the main thread before the first registration update. Use a positive
@@ -147,11 +170,12 @@ all other modifier fields. It offers the complete resulting values. The client
 reads the registered clone back before acknowledging, including on reuse. The
 server checks the returned digest against the offered values before raising
 `ClientReady`. Use a new revision when changing authored edits. The edited path
-has offline coverage; the reconnect result below applies to the plain recipe.
+has offline coverage. A plain recipe passed a fresh-world reconnect on its tested core.
 
 ### Experimental six-operation root builder
 
-Call `PrefabRecipe.DeclareRoot` during server plugin load. The supported layouts
+For recipes that use the wrapper types, zero-data tag, or per-world targeting,
+call `PrefabRecipe.DeclareRoot` during server plugin load. The supported layouts
 are `RootLifetime` (duration and end action) and `RootStatModifier` (complete
 modifier row). The latter maps to stock's `ModifyUnitStatBuff_DOTS`. Use
 `AddComponent<RootLifetime>()` or `AddBuffer<RootStatModifier>()` to ensure
@@ -161,7 +185,7 @@ the entire sequence in order, including an explicitly empty sequence.
 `RemoveComponent<RootLifetime>()` and `RemoveBuffer<RootStatModifier>()`
 make the target absent. Omitting an operation leaves that target alone.
 
-The successor also supports the zero-data stock tag `UnitMounterShareBuffTag`
+This builder also supports the zero-data stock tag `UnitMounterShareBuffTag`
 through `AddComponent<RootUnitMounterShareBuffTag>()` and
 `RemoveComponent<RootUnitMounterShareBuffTag>()`. The client checks presence
 on the registered clone. Tag operations carry no component value.
@@ -179,10 +203,10 @@ var recipe = PrefabRecipe.DeclareRoot(pluginGuid, "Example_ClearedBuff", bloodRa
 });
 ```
 
-All six operations have offline coverage. The revision 4 reconnect below covers the tested combination on the pinned build. Readiness compares the client clone's
-readback with the expected client edits and is scoped to the connection and
-offer. For persistent instances, the planned-removal declaration below has a
-verified uninstall path for one revision-5 buff.
+All six operations have offline coverage. The tested revision 4 reconnect
+preserved an inherited lifetime, a zero-data tag, and a present empty modifier
+buffer. Readiness compares the client clone's readback with the expected client
+edits for that connection and offer.
 
 ### Experimental planned-removal declaration
 
@@ -190,140 +214,16 @@ A server author can call `DeclareRootForPlannedRemoval` with a fresh recipe
 identity to retain the revision and both world-specific edit plans. The default
 `DeclareRoot` policy is quarantine. Reusing an enrolled identity with conflicting
 removal terms refuses and preserves its original record. The legacy orphan scan
-skips these planned-removal entries. Offline eligibility checks require the
-declaring core build and physical absence of the consumer on the isolated
-profile.
+skips these planned-removal entries. The retained declaration is bound to the
+declaring core's module version ID. The operator procedure requires that build
+and physical absence of the consumer on the isolated profile. See the
+[tested scope and recovery procedure](release.md#planned-buff-uninstall-on-the-candidate-core).
 
-### Verified planned uninstall of the revision-5 buff
-
-On Windows V Rising server build `1.1.15.0-r101082-b2`, Emberglass loaded a
-disposable copy of Mitch’s saved world with the server consumer absent. Using
-the migrated revision-5 declaration for `example.plainclone` and removal core
-`1F0C1AD5CFD0C661403FB6175FA024CCA8264426FEF4DB29FB0432D8EBDD33BD`,
-the pre-read guard resolved `Example_RemovableBloodRage` (prefab `-1142903639`)
-and verified its root digest. With Mitch offline, Emberglass requested removal
-and confirmed the same buff instance was gone before the first autosave. [Removal receipt](file:///C:/Users/mitch/AppData/Local/Emberglass/RemovableBuffUninstall04/live01/observed.json) · [Archived loader log](file:///C:/Users/mitch/AppData/Local/Emberglass/RemovableBuffUninstall04/live01/recovery-01/archive/server/LogOutput.log)
-
-The removal run needed separate profile recovery after the disposable slot
-retained only the new autosave. Recovery preserved the export and verified all
-56 original server files and the original loader log before releasing both locks. [Recovery receipt](file:///C:/Users/mitch/AppData/Local/Emberglass/RemovableBuffUninstall04/live01/recovery-01/recovered.json)
-
-Stock then loaded a fresh copy of that exact export
-(`D2C3674B11B5C9587D6177EBD36ECC19A994639F486242B42793AF3F1E3B509E`) with
-Emberglass and the consumer absent. It completed one autosave at 180 seconds
-with zero variance. The 7,021,662-byte stock save had SHA-256
-`560CD205A2C942FD9801CB7CA8BDFAA4E0B64D6DE2D3DFBDC4CA47AE6960C5FA`. The server
-exited under runner control, and the original profile and loader log verified
-before unlock. This qualifies planned uninstall for the tested declaration,
-saved instance and build. [Stock reload receipt](file:///C:/Users/mitch/AppData/Local/Emberglass/RemovableBuffStock01/evidence/closeout.json) · [Completed stock autosave](file:///C:/Users/mitch/AppData/Local/Emberglass/RemovableBuffStock01/evidence/AutoSave_1.save.gz)
-
-### Verified edited reconnect on the pinned build
-
-The server-only example consumer declared `Example_BloodRage` revision 4
-with an inherited lifetime, a present `UnitMounterShareBuffTag`, and a present
-modifier buffer with zero rows. Mitch connected, disconnected and rejoined.
-The client verified the registered clone in worlds 220 and 14510. For each
-connection the server accepted a distinct offer after matching the client
-readback digest and delivered one consumer notification. The observer checked
-owned exit and restoration of both profiles. The attempt was save-free.
-
-Core SHA-256: `FC68D59D258652F269DCE6312F79F7F40C1CEAFDAC6B899C51F314B2D158F68C`.
-Server-only consumer SHA-256: `C02C1FF4F64253CB6B2EB04B43522BEB2C4EEFB6E1D7B85EFC869FD459A2BBE9`.
-Local evidence: `%LOCALAPPDATA%/Emberglass/SixRootTagReconnect01/live01/closeout.json`,
-SHA-256 `8BB8B87585856C65DFC02DBB5361AF1C6E6B62E3E932B7FEF981615A6D2C5D2C`.
-
-### Generic adapter first join on a disposable world
-
-With successor core `A54CDA56…0DEB9BFD` on both ends, server-only StockAuthor
-declared `Example_StockRootOrdered` revision 1. On Mitch's first join, the
-core-only client read back `Age.Value` as `12.5` and the two
-`RecipeRequirementBuffer.Amount` values as `[3, 7]`, in that order, from
-the registered clone. The client acknowledged the offer after the readback
-digest matched. The server accepted that same offer, and StockAuthor received
-exactly one `ClientReady` notification for Mitch. This proof covers those
-two root layouts on first join.
-
-[Local first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/GenericStockFirstJoin02/live01/closeout.json) · SHA-256 `0322ADB0D601A75DC4B2DF67C5B7E9A2CB45BC1841DE89FCCA7B149CFCA100E6`
-
-### HarvestAuthor first join on a disposable world
-
-HarvestAuthor ran only on the server and declared its own recipe, `Harvest_Ordered`
-revision 2. On Mitch's first join, the core-only client read `Age.Value = 9.5`
-and the two `RecipeRequirementBuffer.Amount` values `[2, 6]`, in that order,
-from the registered clone's native ECS storage. After the readback digest
-matched, the client acknowledged the offer and HarvestAuthor received exactly
-one `ClientReady` notification for Mitch.
-
-[Local HarvestAuthor first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestFirstJoin01/live01/closeout.json) · SHA-256 `F1B43B70E1850E0EBE65C7F00AD9AFC51CC629444EE79628EC8B2F6AE481ADF1`
-
-### HarvestAuthor buffer clear and removal on first join
-
-Server-only HarvestAuthor declared two clones of `Recipe_Armor_Boots_T01_Bone`.
-Both endpoints verified the stock root's two `RecipeRequirementBuffer` entries.
-On Mitch's first join, the core-only client read each clone's native ECS storage.
-
-| Clone | Authored edit | Verified buffer state |
-| --- | --- | --- |
-| `Harvest_Clear` | Set the buffer to an empty list | Present with zero elements |
-| `Harvest_Remove` | Remove the buffer | Absent from the clone |
-
-For each clone, the client acknowledged its distinct offer after the readback
-matched. HarvestAuthor received exactly one `ClientReady` for Mitch per clone.
-
-[Local HarvestAuthor clear/remove closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestTwinFirstJoin01/live01/closeout.json) · SHA-256 `0A6F492609279A794154C12B527E58A07A0A45FA78237F42DC9EC043567F903D`
-
-### Harvest_Lightning buffer Ensure and component removal on first join
-
-Server-only HarvestAuthor declared `Harvest_Lightning` revision 1 with
-`AddBuffer<RecipeRequirementBuffer>()` and `RemoveComponent<Age>()`.
-Both endpoints verified that the stock root `AB_AmbientLightning_Light`
-had no recipe buffer and had an `Age` component with value zero.
-
-On Mitch's first join, the core-only client read the registered clone from
-native ECS storage. The recipe buffer was present with zero elements, and
-the `Age` component was absent. After that readback matched, the client
-acknowledged the offer and HarvestAuthor received exactly one `ClientReady`
-for Mitch.
-
-[Local Harvest_Lightning first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestLightningFirstJoin01/live01/closeout.json) · SHA-256 `FCD8ECFC31395AA3C0C61D94C9A46348EBF38CD39D88B9990EEE878DE686E87A`
-
-### Harvest_BoneBoots component Ensure and inherited buffer preservation
-
-On the pinned build (Emberglass core `0E9F25C9…E74C0447`), server-only
-HarvestAuthor declared `Harvest_BoneBoots` revision 1 from
-`Recipe_Armor_Boots_T01_Bone` using `AddComponent<Age>()` and
-`AddBuffer<RecipeRequirementBuffer>()`. Neither operation supplied values.
-
-Both endpoints read the stock root with `Age` absent and two requirements in
-order, Bone ×16 followed by Rugged Hide ×32. On Mitch’s first join, the
-core-only client read the registered clone from native ECS storage. Component
-Ensure had added `Age` with value `0`, and buffer Ensure had preserved both
-inherited entries byte-for-byte in their original order. The client acknowledged
-the matching readback, and HarvestAuthor received exactly one `ClientReady`
-for Mitch for that offer.
-
-[Local Harvest_BoneBoots first-join closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBoneBootsFirstJoin01/live01/closeout.json) · SHA-256 `DA0AA079904CB2A13E8899103949B76E9BA987CEA2F20C32A2A9E169855506E8`
-
-### Verified reconnect on a disposable world
-
-The external plugin `example.plainclone` declared `Example_BloodRage` revision 1
-through the public API. On Mitch's first join and rejoin, the client verified the
-clone and the server accepted its acknowledgment for that connection's offer.
-The two offers had distinct IDs for the same recipe revision. The plugin's
-`ClientReady` handler received exactly one notification on each connection.
-
-Before rejoin, the observer verified that the destroy callback retired client
-world 220 and stock recorded Mitch's `LeftGame`. The rejoin used world 10908.
-This qualifies fresh-world reconnect for one unedited stock clone on successor
-core `34235019…A7948A19`. Saved-world persistence and same-world reuse remain
-unqualified. [Local reconnect closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/PlainCloneReconnect05/live01/closeout.json)
-
-[Example consumer](../.codex/tests/PlainCloneExample/Plugin.cs)
+[Plain-clone example consumer](../.codex/tests/PlainCloneExample/Plugin.cs)
 
 ### HarvestAuthor revision-2 planned uninstall
 
-HarvestAuthor captured one `Harvest_Removable` buff (provider `example.harvest`, prefab ID `1190637056`) on Mitch at serialization. A server-only reload with application disabled found the saved instance in buffer slot 2. The reciprocal user and character links and stock buff lookup identified the same versioned instance. [Capture closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffCapture01/live01/closeout.json) · [Ownership observation](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffObserve01/live01/observed.json)
-
-With HarvestAuthor absent, successor core `582554FFA626B8E05CC4CA44D11923FC2C1DAA83F51384248E84C2198C2F1656` resolved the generated prefab from the migrated revision-2 declaration and its unique offline owner from the saved world. One stock removal request and the subsequent clearance identified the same declaration, world, user, character and buff before the first autosave trigger. Recovery verified all 56 original files and the original loader log before releasing both locks. [Removal observation](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffRemoval01/live01/observed.json) · [Recovery receipt](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffRemoval01/live01/recovery-01/recovered.json)
-
-Stock loaded the exact cleaned save (`F1BEB0D2…E271CF55`) with both plugins absent and completed one autosave (`7085EC81…56C6EDC3`). This qualifies planned uninstall for this single-owner enrollment on the tested successor. Refusal on ambiguous ownership has offline fixture coverage. [Stock reload closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/closeout.json) · [Completed stock autosave](file:///C:/Users/mitch/AppData/Local/Emberglass/HarvestBuffStock01/evidence/AutoSave_1.save.gz)
+The tested revision-2 enrollment retained a single `Harvest_Removable` buff on
+one offline owner. The [operator guide](release.md#planned-buff-uninstall-on-the-candidate-core)
+records the qualified core, the exact digest requirement, and the scope of the
+revision-2 and revision-5 results.

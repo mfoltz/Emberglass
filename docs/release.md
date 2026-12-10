@@ -12,27 +12,56 @@ Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expe
 
 ### Planned buff uninstall on the candidate core
 
-Core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` passed planned uninstall for the two enrollments below. In each server-only run, with the consumer absent, Emberglass requested removal once and verified clearance before the first autosave. Recovery preserved the cleaned save and verified all 56 original server files and the original loader log before releasing both locks. A stock server then loaded a fresh copy of those exact bytes with Emberglass and the consumer absent and completed one 180/0 autosave.
+On Windows V Rising server build `1.1.15.0-r101082-b2`, Emberglass core
+`913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` passed
+planned uninstall for two saved enrollments.
 
-- **Revision-5 buff (`example.plainclone`), Mitch’s saved buff.** Cleaned save `C09B1B7E…01A46BF5`, completed stock autosave `5D6CEE96…1B8B4D82`. [Removal](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136Rev5Removal01/live01/observed.json) · [Recovery](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136Rev5Removal01/live01/recovery-01/recovered.json) · [Stock reload](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136Rev5Stock01/evidence/closeout.json)
-- **HarvestAuthor revision 2 (`example.harvest`), one buff on its unique offline owner.** Cleaned save `BDF52C15…476269BC`, completed stock autosave `085217FF…980F39F3`. [Removal](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136HarvestRemoval01/live01/observed.json) · [Recovery](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136HarvestRemoval01/live01/recovery-01/recovered.json) · [Stock reload](file:///C:/Users/mitch/AppData/Local/Emberglass/Candidate9136HarvestStock01/evidence/closeout.json)
+- `example.plainclone` revision 5 with one enrolled Blood Rage buff.
+- HarvestAuthor (`example.harvest`) revision 2 with one buff on its unique offline owner.
 
-The earlier HarvestAuthor qualification on integration commit `1f7075b` included a byte-identical rebuild and 333 offline tests. [API guide and earlier evidence](API.md#harvestauthor-revision-2-planned-uninstall)
+In each test, with the consumer absent, the server requested removal once,
+verified clearance before the first autosave, and preserved the cleaned save.
+A separate stock server loaded those exact bytes with Emberglass and the
+consumer absent and completed one autosave. Both results are specific to the
+recorded core and saved enrollments.
+
+#### Operator procedure for a tested enrollment
+
+1. Stop the game. Keep a verified backup of the original save, server profile,
+   loader configuration, retained `BepInEx/config/Emberglass/CustomPrefabs.json`,
+   and matching core and consumer DLLs together. Work on a disposable copy.
+2. Use the matching declaring build and retained manifest. Keep only the
+   matching Emberglass DLL in the disposable server's plugin directory and
+   keep the enrolled player offline. A core with a different module version ID
+   needs a separately qualified declaration and removal run.
+3. In the disposable server's `BepInEx/config/io.zfolmt.Emberglass.cfg`, set
+   `Enabled = true` under `[DisposableBuffUninstall]`. For the tested Harvest
+   enrollment, set `Revision2Digest` to the exact retained
+   `PlannedRecipe.Digest`. An empty digest selects the fixed revision-5 fixture.
+4. Treat a build, declaration, owner, or save-order refusal as a stop. Accept a
+   cleaned export only after the server records clearance before autosave and
+   the autosave completes. Preserve the export and verify it on a separate
+   stock server with Emberglass and the consumer absent. Require a completed
+   stock autosave. If removal or stock reload fails, return to the matching
+   original profile and save from backup.
+
+[Authoring a planned-removal declaration](API.md#experimental-planned-removal-declaration)
 
 ### Built-in Blood Rage demo on server startup
 
-Candidate core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` from commit `807ddea` passed two server-only 600/0 startup checks with Stone off and proof buff application disabled.
-
-- **Fresh install.** With no starting manifest, the server resolved stock Blood Rage, found zero generated demo clones and exited without creating a manifest. [Fresh-install closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/FreshDemoStartup01/live01/closeout.json)
-- **Exact legacy enrollment.** With the single validated `emberglass.proof.blood-rage` entry, cleanup reported zero orphans. Native readback matched the expected asset and mapped entity to exactly one generated prefab root. The 379-byte manifest remained byte-for-byte identical after exit (SHA-256 `107538979C0D333DB09F978416F8F282BDEBE67CDA6492BA42BD612023A04B66`). [Legacy-enrollment closeout](file:///C:/Users/mitch/AppData/Local/Emberglass/LegacyDemoStartup01/live01/closeout.json)
-
-**Mismatch refusal is offline-qualified only.** The startup fixture verifies that a conflicting legacy entry blocks orphan cleanup before destruction.
+The recorded candidate core passed two server-only startup checks with Stone
+off and demo application disabled. A fresh installation created no generated
+demo clone or manifest. An exact legacy entry registered one generated clone
+and preserved the manifest byte for byte. Offline coverage verifies that a
+conflicting legacy entry blocks orphan cleanup before destruction.
 
 ### Paired boot with the migrated Stone1 enrollment
 
-Candidate core `913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` passed a same-host, server-first 600/0 boot on a disposable copy of `81F59CB1…1625AED`. Both ends used that core. The server alone loaded StoneConsumer with the retained 0.5.0 declaration and its exact 0.4.0 `.pre-migration` backup.
-
-The server verified Stone registration before the file read and at loader return. The client matched Stone index **1049** and the stock session before its first Receive, which returned successfully. Mitch confirmed exactly one Stone in slot 12 with the stock icon, name and tooltip description. The run completed with zero saves, regrants or retries. Both processes exited under runner control, and all 69 original profile files and both loader logs verified before the three locks were released. [Migrated Stone1 boot closeout, SHA-256 `02CE2E54A2805CD0100993FDEB1B02CE4E4C1F8B8916165FADF4243391D98C4B`](file:///C:/Users/mitch/AppData/Local/Emberglass/MigratedStone1Boot02/live01/closeout.json)
+On the recorded candidate, the server loaded the saved Stone with its matching
+consumer, retained 0.5.0 declaration, and original 0.4.0 `.pre-migration` backup.
+The paired client matched the signed Stone index and stock session before
+first Receive and displayed the saved Stone in slot 12. This was a save-free
+boot. [Historical Stone configuration and rollback](stone-startup-integration.md)
 
 ## Canonical flow
 
@@ -76,7 +105,10 @@ The server verified Stone registration before the file read and at loader return
 
 ## 0.5.0 Stone fresh-install qualification
 
-The private rehearsal qualified one same-host Windows server and client on V Rising `1.1.15.101082`. Both used the core from `Emberglass-0.5.0.zip`. The matching Stone consumer was a separate server-only DLL.
+The Windows V Rising `1.1.15.101082` rehearsal paired fresh profiles with Stone
+off, then loaded a disposable Stone1 save on a same-host, server-first boot
+without saving or regranting the item. The matching consumer ran on the server
+only. [Historical pairing and profile instructions](stone-startup-integration.md)
 
 | Tested artifact | SHA-256 |
 | --- | --- |
@@ -84,27 +116,28 @@ The private rehearsal qualified one same-host Windows server and client on V Ris
 | Packaged `Emberglass.dll` | `2AA23423E0D065ECD191B798E976BABE1727B407914AC80CCAEA235722D55604` |
 | Separate `StoneConsumer.dll` | `5324B2CE5DC28EC6AE854379667BFEAD92668BB8AEB7B1197E2F3803D7DE1CCB` |
 
-1. **Pair with Stone off.** Two fresh keyless profiles connected once on the disposable stock world `FirstContact` and completed the authenticated handshake. After both processes exited, the client had exactly one persisted pin matching the server's trust ID, full public key and SHA-256 fingerprint.
-2. **Enable Stone and load the saved item.** Copies of those paired profiles used the normal Stone configuration and a disposable copy of the Stone1 save (SHA-256 `81F59CB129374D3DE28C3A5B5D20A7538D13ECF8A3E504F14CF5E5F981625AED`). On one server-first 600/0 boot, both server pre-read checks passed. The client matched Stone index `1049` and the stock session before first Receive. Mitch confirmed exactly one saved Stone in slot 12 with the stock icon, name and tooltip description. The run recorded zero saves, regrants or retries. After owned exit, the runner verified restoration of all 69 original profile files and both loader logs before releasing all three locks.
-
-The pairing closeout SHA-256 is `83469658399B2FACED84999F0D4636D9F31136EC62D2572C2A4D9D320DC803BD`. The Stone1 boot closeout binds that pairing receipt and has SHA-256 `B712AB872A902336388F4A366E25C81E5BD0047DBBE47AEF50B030563B571852`.
-
 ## 0.5.0 planned uninstall for the tested Stone1 enrollment
 
-On the pinned Windows build, the existing Stone1 enrollment returned to stock in two server-only runs. The removal used the successor server DLL with SHA-256 `6814D0B45E8A473BC02553FBEA1E311FFB14B29634FF9F37D27816FE93A349FC`. The ZIP listed above was qualified for fresh install.
-
-1. **Remove Stone on a disposable copy.** With the server-only consumer removed and its original declaration retained, Emberglass verified that Mitch was offline. One stock inventory request removed the single generated Stone from slot 12. One completed autosave preserved the other 34 slots and produced the cleaned export with SHA-256 `F9751CCC2990AD2DCA583D51C46D21FF33347301726BA29DFDC4C2992E28C2D6`. [Removal receipt (local archive)](C:/Users/mitch/AppData/Local/Emberglass/Stone050Uninstall01/evidence/closeout.json)
-2. **Reopen the cleaned export with stock.** In a fresh disposable slot, stock loaded those exact bytes with Emberglass and the consumer absent and completed one 180/0 autosave with SHA-256 `76D6E55581FBE2D5A1DF6FBF2DE2CE0BDCE86CEE4D81FCB0D76310AE1CF42932`. In both runs, the owned server exited and its job was empty. All 56 original server files and the original loader log matched the backup before both locks were released. [Stock reload receipt (local archive)](C:/Users/mitch/AppData/Local/Emberglass/Stone050Stock01/evidence/closeout.json)
+A separate successor server DLL
+(`6814D0B45E8A473BC02553FBEA1E311FFB14B29634FF9F37D27816FE93A349FC`)
+qualified removal of the single saved Stone on a disposable copy, with the
+consumer absent and the enrolled player offline. Stock loaded the exact
+cleaned export and completed one autosave. This result applies to that
+successor DLL and Stone1 enrollment.
 
 ## 0.4.0 to 0.5.0 declaration upgrade for the tested Stone1 enrollment
 
-The rehearsal ZIP listed above still contains the earlier fresh-install core `2AA23423…2D55604`. The verified upgrade used successor DLL `4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED` on both endpoints.
+The tested upgrade used core
+`4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED` on both
+endpoints. Keep the matching consumer on the server and start with a disposable
+copy of the enrolled save and declaration. Use the server profile
+`stone-consumer-v1-migrate` and the paired client profile `stone-item-v1`.
+Preserve the upgraded declaration and the original `.pre-migration` backup.
 
-On a disposable copy of the enrolled Stone1 save, the server used `stone-consumer-v1-migrate` with the Stone consumer present. It upgraded declaration `5B418A7A…CE078E1D` to the exact 0.5.0 declaration `6365A0DF…2B14B4` and preserved the original bytes in the `.pre-migration` copy. Both server pre-read checks passed. The paired client matched Stone index `1049` before first Receive. Mitch confirmed one saved Stone in slot 12 with the stock icon, name and tooltip.
-
-The single server-first 600/0 boot recorded zero saves, regrants or retries. Both processes exited, the job was empty, and all 69 original profile files and both loader logs verified before all three locks were released. [Migration closeout (local archive)](C:/Users/mitch/AppData/Local/Emberglass/Stone050Migration01/evidence/closeout.json)
-
-Keep an enrolled world's verified backup, matching core, consumer, profiles and declaration together for recovery. See the [historical Stone configuration and rollback instructions](stone-startup-integration.md).
+The tested boot confirmed the saved item without a save or regrant. If protected
+startup refuses, restore the matching pre-upgrade core, consumer, profiles,
+trust files, declaration, and save before using the enrolled world again.
+[Historical Stone configuration and rollback](stone-startup-integration.md)
 
 ## 0.5.0 Bloodcraft/Eclipse compatibility
 
