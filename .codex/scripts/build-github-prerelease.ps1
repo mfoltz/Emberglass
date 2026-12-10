@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$BuildDirectory)
+param([Parameter(Mandatory)][string]$BuildDirectory, [switch]$CoreOnly)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -22,19 +22,14 @@ foreach ($file in $files) {
     # Latin-1 round-trips every byte, including any original UTF-8 BOM.
     $encoding = [Text.Encoding]::Latin1
     $content = $encoding.GetString([IO.File]::ReadAllBytes($source)).Replace("`r`n", "`n")
-    if ($file -eq 'CustomPrefabs/RetainedRootRecipe.cs') {
-        if (!$content.EndsWith("`n")) { throw "Missing qualified final newline in $file" }
-        $content = $content.Substring(0, $content.Length - 1) + "`r`n"
-    } else {
-        $content = $content.Replace("`n", "`r`n")
-    }
+    $content = $content.Replace("`n", "`r`n")
     [IO.File]::WriteAllBytes($destination, $encoding.GetBytes($content))
 }
 
 $sdk = '11.0.100-rc.3.26522.148'
 @{ sdk = @{ version = $sdk; rollForward = 'disable' } } | ConvertTo-Json | Set-Content (Join-Path $build global.json)
 # This is the embedded debug path of the qualified build, not a filesystem dependency.
-$debugRoot = 'C:\Users\mitch\.codex\visualizations\2026\11\04\01a1a80e-3d37-7281-b978-ca6d7f1cc0f0\buff-preread-local-map'
+$debugRoot = 'C:\Users\mitch\.codex\visualizations\2026\11\04\01a1a80e-3d37-7281-b978-ca6d7f1cc0f0\harvest-uninstall-receipts'
 $env:PathMap = "$build=$debugRoot"
 $env:EnableSourceLink = 'false'
 $env:EmbedUntrackedSources = 'false'
@@ -49,6 +44,8 @@ try {
     & "$env:ProgramFiles\Git\bin\bash.exe" .codex/install.sh
     if ($LASTEXITCODE) { throw 'Pre-release core build failed.' }
 } finally { Pop-Location }
+
+if ($CoreOnly) { return }
 
 $output = Join-Path $root 'dist/github-prerelease'
 & "$PSScriptRoot/package-thunderstore.ps1" -GitHubPrerelease -CorePath "$build/bin/Release/net6.0/Emberglass.dll" -OutputDirectory $output
