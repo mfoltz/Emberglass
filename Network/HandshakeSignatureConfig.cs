@@ -54,6 +54,19 @@ internal sealed class HandshakeSignatureConfig
     public static HandshakeSignatureConfig Load()
         => LoadInternal();
 
+    // Ordinary protected startup only accepts previously configured trust.
+    internal static byte[] ReadLocalIndexKey(bool server)
+    {
+        using var stream = new FileStream(ConfigFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (stream.Length is <= 0 or > 16384) throw new InvalidDataException("local-index-trust-size");
+        var config = JsonSerializer.Deserialize<HandshakeSignatureConfig>(stream) ?? throw new InvalidDataException("local-index-trust");
+        if (server && config.TryGetServerPrivateKey(out var signingKey)) return signingKey;
+        if (!server && config.TrustedServers is [TrustedServerPin pin]
+            && TryDecodeKey(pin.ServerPublicKeyBase64, SignaturesP256.PublicKeySize, out var publicKey)
+            && ComputePublicKeyFingerprint(publicKey) == pin.PublicKeyFingerprint) return publicKey;
+        throw new InvalidDataException("restore-compatible-local-index-trust");
+    }
+
     /// <summary>
     /// Loads the handshake signature configuration and ensures the server has a keypair.
     /// </summary>

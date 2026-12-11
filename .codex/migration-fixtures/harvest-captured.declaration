@@ -1,0 +1,29 @@
+{
+  "Entries": [
+    {
+      "ProviderId": "emberglass.proof.blood-rage",
+      "SourcePrefabGuid": -491593410,
+      "GeneratedPrefabGuid": -1754501867,
+      "GeneratedAssetGuid": "5cd8d174c6436ec29e6b4b88d829aa3b",
+      "GeneratedAssetName": "AB_Blood_BloodRage_Buff_EmberglassProof",
+      "ClientSyncRequired": true,
+      "CleanupPolicy": "Destroy"
+    },
+    {
+      "ProviderId": "example.harvest",
+      "SourcePrefabGuid": -491593410,
+      "GeneratedPrefabGuid": 1190637056,
+      "GeneratedAssetGuid": "f632f5c8e7b57372f6158a94b9b45036",
+      "GeneratedAssetName": "Harvest_Removable",
+      "ClientSyncRequired": true,
+      "CleanupPolicy": "PlannedRemoval",
+      "PlannedRecipe": {
+        "Revision": 2,
+        "CoreBuild": "1fcc11b1914e46d4a88eadb8a318f583",
+        "ServerPlan": "7AIBAAEAALRCAgAAAA==",
+        "ClientPlan": "7AIBAAEAALRCAgAAAA==",
+        "Digest": "DFD10AD91BB9578A55A44358CD7A958A20DFC8FF96C2763865AB0C4F8BA1D7BC"
+      }
+    }
+  ]
+}

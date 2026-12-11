@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <EmberglassReference Condition="'$(EmberglassReference)' == ''">../../../bin/$(Configuration)/net6.0/Emberglass.dll</EmberglassReference>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Emberglass">
+      <HintPath>$(EmberglassReference)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <PackageReference Include="VampireReferenceAssemblies" Version="1.1.12-r99041-b2" IncludeAssets="compile" />
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.733" />
+  </ItemGroup>
+</Project>

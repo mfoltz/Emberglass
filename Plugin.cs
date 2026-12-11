@@ -18,6 +18,10 @@ internal class Plugin : BasePlugin
     }
     public override void Load()
     {
+        if (CustomPrefabs.OwnedPrefabStartup.InitializeOrdinaryServer())
+            CustomPrefabs.SavedBuffUninstall.Initialize();
+        else
+            CustomPrefabs.OwnedPrefabStartup.InitializeOrdinaryClient();
         Logger.LogInfo("Entering plugin load.");
         Transference.ConfigureTransferSettings(VShareTransferSettings.Bind(Config));
         GameBootstrapPatch.Initialize();
@@ -26,6 +30,8 @@ internal class Plugin : BasePlugin
     }
     public override bool Unload()
     {
+        CustomPrefabs.SavedBuffUninstall.Stop();
+        LocalIndexExchange.Stop();
         GameBootstrapPatch.Uninitialize();
         return true;
     }

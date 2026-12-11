@@ -25,6 +25,7 @@ public sealed class CustomPrefabRegistrationSystem : SystemBase
 
         try
         {
+            PrefabOffers.CloseDeclarations();
             _attempts++;
             IReadOnlyList<CustomPrefabRegistration> activeRegistrations = CustomPrefabRegistry.ActiveRegistrations;
             int activeRegistrationCount = activeRegistrations.Count;
@@ -45,6 +46,7 @@ public sealed class CustomPrefabRegistrationSystem : SystemBase
                     out _))
                 {
                     _registeredGeneratedPrefabGuids.Add(registration.GeneratedPrefabGuid);
+                    PrefabOffers.ServerRegistered(registration.GeneratedPrefabGuid);
                     registeredCount++;
                 }
             }
@@ -63,7 +65,8 @@ public sealed class CustomPrefabRegistrationSystem : SystemBase
                 VWorld.Log.LogInfo($"[CustomPrefabs] Waiting for source prefab availability; activeRegistrations={activeRegistrationCount}, attempts={_attempts}.");
             }
 
-            _ran = ShouldDisableAfterAttempt(activeRegistrationCount, completedRegistrationCount);
+            bool replayReady = SavedBuffUninstall.TryReplay(World);
+            _ran = replayReady && ShouldDisableAfterAttempt(activeRegistrationCount, completedRegistrationCount);
         }
         catch (Exception ex)
         {

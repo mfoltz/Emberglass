@@ -44,6 +44,7 @@ internal static class CustomPrefabMirrorCoordinator
             return;
         }
 
+        PrefabOffers.Reset();
         VNetwork.OnReady -= SendMirrorRecipes;
         VNetwork.Unregister<CustomPrefabMirrorRecipePacket>();
         VNetwork.Unregister<CustomPrefabMirrorAckPacket>();
@@ -152,11 +153,12 @@ internal static class CustomPrefabMirrorCoordinator
     static void SendMirrorRecipes(User user)
     {
         IReadOnlyList<CustomPrefabRegistration> registrations = CustomPrefabRegistry.ActiveRegistrations;
+        PrefabOffers.Connected(user.PlatformId, packet => VNetwork.SendToClient(user, packet));
         int sentCount = 0;
 
         foreach (CustomPrefabRegistration registration in registrations)
         {
-            if (!registration.ClientSyncRequired)
+            if (!registration.ClientSyncRequired || PrefabOffers.Owns(registration.GeneratedPrefabGuid))
             {
                 continue;
             }
@@ -175,29 +177,40 @@ internal static class CustomPrefabMirrorCoordinator
     {
         if (!TryCreateRegistration(packet, out CustomPrefabRegistration registration, out string reason))
         {
-            SendAck(packet.ProviderId, packet.GeneratedPrefabGuid, false, reason);
+            SendAck(packet, false, reason);
             return;
         }
 
-        RegisterMirrorRecipeWithRetry(registration).Run();
+        StockRootPlan stock = null;
+        BuffRootValues root = null;
+        RootOperation[] plan = null;
+        if (!(packet.RootFormat is 4 or 5 ? packet.TryReadStock(out stock) : packet.TryReadRoot(out root, out plan)))
+        {
+            SendAck(packet, false, "invalid root edits");
+            return;
+        }
+        RegisterMirrorRecipeWithRetry(registration, packet, root, plan, stock, VNetwork.ClientSessionGeneration).Run();
     }
 
-    static IEnumerator RegisterMirrorRecipeWithRetry(CustomPrefabRegistration registration)
+    static IEnumerator RegisterMirrorRecipeWithRetry(CustomPrefabRegistration registration, CustomPrefabMirrorRecipePacket packet, BuffRootValues root, RootOperation[] plan, StockRootPlan stock, long generation)
     {
         for (int attempt = 1; attempt <= ClientMirrorRegistrationMaxAttempts; attempt++)
         {
             try
             {
-                CustomPrefabRegistrar registrar = new(CustomPrefabManifestStore.Default);
+                if (generation != VNetwork.ClientSessionGeneration) yield break;
+                CustomPrefabRegistrar registrar = new(CustomPrefabManifestStore.Default, root, plan, stock);
                 if (registrar.TryRegister(registration, recordManifest: false, out string reason))
                 {
-                    SendAck(registration.ProviderId, registration.GeneratedPrefabGuid, true, reason);
+                    if (packet.Revision > 0)
+                        VWorld.Log.LogInfo($"[CustomPrefabs] Client verified clone; provider={packet.ProviderId}, prefab={packet.GeneratedPrefabGuid}, revision={packet.Revision}, offer={packet.OfferId}, result={reason}.");
+                    SendAck(packet, true, reason, registrar.ReadbackDigest);
                     yield break;
                 }
 
                 if (!ShouldRetryClientMirrorRegistration(reason, attempt, ClientMirrorRegistrationMaxAttempts))
                 {
-                    SendAck(registration.ProviderId, registration.GeneratedPrefabGuid, false, reason);
+                    SendAck(packet, false, reason);
                     yield break;
                 }
 
@@ -208,7 +221,7 @@ internal static class CustomPrefabMirrorCoordinator
             }
             catch (Exception ex)
             {
-                SendAck(registration.ProviderId, registration.GeneratedPrefabGuid, false, ex.GetType().Name);
+                SendAck(packet, false, ex.GetType().Name);
                 yield break;
             }
 
@@ -223,18 +236,24 @@ internal static class CustomPrefabMirrorCoordinator
 
     static void OnMirrorAck(User sender, CustomPrefabMirrorAckPacket packet)
     {
+        if (PrefabOffers.Owns(packet.GeneratedPrefabGuid))
+        {
+            if (PrefabOffers.Acknowledge(sender.PlatformId, packet))
+                VWorld.Log.LogInfo($"[CustomPrefabs] Server accepted clone acknowledgment; player={sender.PlatformId}, provider={packet.ProviderId}, prefab={packet.GeneratedPrefabGuid}, revision={packet.Revision}, offer={packet.OfferId}.");
+            return;
+        }
         CustomPrefabMirrorAckReceipt receipt = RecordAck(sender.PlatformId, packet);
         string status = packet.Succeeded ? "succeeded" : "failed";
         VWorld.Log.LogInfo($"[CustomPrefabs] Client prefab mirror {status}; platformId={sender.PlatformId}, provider={packet.ProviderId}, generatedPrefabGuid={packet.GeneratedPrefabGuid}, reason={packet.Reason}.");
         MirrorAckRecorded?.Invoke(receipt);
     }
 
-    static void SendAck(string providerId, int generatedPrefabGuid, bool succeeded, string reason)
+    static void SendAck(CustomPrefabMirrorRecipePacket offer, bool succeeded, string reason, string rootDigest = null)
     {
         string safeReason = string.IsNullOrWhiteSpace(reason)
             ? (succeeded ? "registered" : "failed")
             : reason;
-        VNetwork.SendToServer(new CustomPrefabMirrorAckPacket(providerId, generatedPrefabGuid, succeeded, safeReason));
+        VNetwork.SendToServer(new CustomPrefabMirrorAckPacket(offer.ProviderId, offer.GeneratedPrefabGuid, succeeded, safeReason) { OfferId = offer.OfferId, Revision = offer.Revision, RootDigest = rootDigest });
     }
 
     static CustomPrefabMirrorAckReceipt RecordAck(ulong platformId, CustomPrefabMirrorAckPacket packet)

@@ -50,20 +50,23 @@ internal static class Bootstrapper
     static void ClientPacketRelay()
     {
         PacketRelay._sendClientPacket = (user, packet) =>
-        {
-            ChatMessageEvent chatMessageEvent = new()
-            {
-                MessageText = new FixedString512Bytes(packet),
-                MessageType = ChatMessageType.Local,
-                ReceiverEntity = VWorld.LocalUser.GetNetworkId()
-            };
-
-            Entity networkEntity = EntityManager.CreateEntity(_componentTypes);
-            networkEntity.Write(new FromCharacter { Character = VWorld.LocalCharacter, User = VWorld.LocalUser });
-            networkEntity.Write(_eventType);
-            networkEntity.Write(chatMessageEvent);
-        };
+            WriteClientPacket(EntityManager, VWorld.LocalUser, VWorld.LocalCharacter, VWorld.LocalUser.GetNetworkId(), packet);
     }
+
+    internal static void WriteClientPacket(EntityManager manager, Entity user, Entity character, NetworkId receiver, string packet)
+    {
+        ChatMessageEvent chat = new()
+        {
+            MessageText = new FixedString512Bytes(packet),
+            MessageType = ChatMessageType.Local,
+            ReceiverEntity = receiver
+        };
+        Entity entity = manager.CreateEntity(_componentTypes);
+        manager.SetComponentData(entity, new FromCharacter { Character = character, User = user });
+        manager.SetComponentData(entity, _eventType);
+        manager.SetComponentData(entity, chat);
+    }
+
     static void ServerPacketRelay()
     {
         PacketRelay._sendServerPacket = (user, packet) =>
