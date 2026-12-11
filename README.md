@@ -14,7 +14,7 @@ Emberglass 0.5.0 targets a GitHub pre-release. Thunderstore publication is defer
 
 For this beta, `VNetwork` is the headline stable public surface. Other APIs remain useful, but consumers should treat them according to the stability labels in the API inventory instead of assuming the whole assembly has the same release promise.
 
-On the pinned Windows build, planned uninstall was verified for the revision-5 example buff and HarvestAuthor revision-2 enrollment. Each test removed one saved buff with its consumer absent, then reloaded the cleaned save with stock and completed another autosave. [Tested enrollments](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/release.md#planned-buff-uninstall-on-the-candidate-core)
+On the pinned Windows pre-release core, planned uninstall passed for the revision-5 example buff and HarvestAuthor revision-2 enrollment. Each test cleared one saved buff before autosave with its consumer absent. A separate stock server loaded the exact cleaned save and completed an autosave. [Tested enrollments](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/release.md#planned-buff-uninstall-on-the-candidate-core)
 
 ## Optional Stone play profile
 
@@ -24,9 +24,9 @@ For a fresh opt-in, install the matching Stone consumer separately on the server
 
 Before enabling Stone or upgrading an enrolled world, stop the game and back up the save, both profiles, trust files, matching core and consumer DLLs, and the retained declaration together.
 
-**Upgrading the tested 0.4.0 Stone1 enrollment.** On V Rising Windows build `1.1.15.101082`, keep the matching consumer installed on the server. Start with copies of the enrolled save and its original `BepInEx/config/Emberglass.StoneConsumer.declaration`. In the server config set `Profile = stone-consumer-v1-migrate` and keep `TargetConsumer = io.zfolmt.stone-consumer`. Leave the paired client on `stone-item-v1` and start the server first. The verified boot upgraded the declaration, preserved its original bytes in the adjacent `.pre-migration` file, and loaded Mitch's saved Stone in slot 12 without a regrant. Retain both declaration files for ordinary play with the server profile `stone-consumer-v1`.
+**Using the tested migrated Stone1 enrollment.** Keep the matching consumer on the server and retain both the migrated `BepInEx/config/Emberglass.StoneConsumer.declaration` and the adjacent `.pre-migration` backup. The pinned core loaded the already migrated save, verified the signed index and stock session before first client Receive, and displayed the saved Stone in slot 12. Use `stone-consumer-v1` on the server and `stone-item-v1` on the client. For a 0.4.0 enrollment, follow the [tested declaration upgrade and rollback procedure](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/release.md#040-to-050-declaration-upgrade-for-the-tested-stone1-enrollment) with its matching core.
 
-If startup refuses, stop and restore the matching pre-upgrade installation, profiles and world from backup. Removing or disabling Emberglass also removes its save guard. Live planned uninstall for this enrollment was verified with an earlier successor DLL and still needs qualification on this exact packaged core.
+If startup refuses, stop and restore the matching pre-upgrade installation, profiles and world from backup. Removing or disabling Emberglass also removes its save guard. Stone planned uninstall has a [separately tested core and procedure](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/release.md#050-planned-uninstall-for-the-tested-stone1-enrollment).
 
 ## Networking Beta
 

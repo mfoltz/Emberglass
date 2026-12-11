@@ -6,7 +6,8 @@
 
 - Added experimental `PrefabRecipe.DeclareStockRoot`. Server-only mods can ensure, set or remove supported stock components and buffers on a prefab root. Clients read back the clone, including buffer presence and element order, before connection-specific readiness. [Builder API](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/API.md#stock-root-recipes-experimental)
 - Verified opt-in planned uninstall for the revision-5 example buff and HarvestAuthor revision-2 enrollment. With each consumer absent, Emberglass confirmed removal before autosave. Stock loaded each cleaned save and completed another autosave. [Tested scope and receipts](https://github.com/mfoltz/Emberglass/blob/codex/public-prefab-offer/docs/release.md#planned-buff-uninstall-on-the-candidate-core)
-- Added default-off Stone startup for paired, same-host Windows profiles with the matching server-only consumer.
+- Removed built-in Blood Rage demo buff application. Exact legacy declarations still register, and conflicting legacy declarations block orphan cleanup.
+- Kept ordinary Stone startup default-off for paired, same-host Windows profiles with the matching server-only consumer. Removed launcher activation, grant, and receipt code. The migrated Stone1 check matched the signed index and stock session before first client Receive and displayed the saved item.
 
 ## v0.4.0
 

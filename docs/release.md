@@ -6,15 +6,26 @@ Bloodcraft is the current concrete CI precedent for Thunderstore publication. It
 
 ## GitHub pre-release 0.5.0
 
-Run the Build workflow manually on the candidate branch to build the ZIP, verify the archive and embedded core pins, and retain Emberglass-0.5.0-pre.zip as a run artifact. The GitHub pre-release job uses the same packaging helper. The ZIP contains the core and its supporting files. The external consumer stays separate.
+Run the Build workflow manually on the candidate branch to build the ZIP, verify the archive and embedded core pins, and retain `Emberglass-0.5.0-pre.zip` as a run artifact. The GitHub pre-release job uses the same packaging helper. The ZIP contains `Emberglass.dll`, `manifest.json`, `README.md`, `CHANGELOG.md`, and `icon.png`. Install external consumers separately.
 
 Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expects loose release assets and an earlier core pin. Skip the Thunderstore rehearsal and publication steps below for this candidate.
 
+The qualified Windows candidate has core SHA-256
+`F1050F240CC9339BC489AB2E3DD89E905573417A33D9C1CD8952090A118A0C13`
+and module version ID `1014773e-eec2-4ef0-90f7-b4e815c2fbc9`.
+
+### Stock-root recipes on join and reconnect
+
+An independent server-only author used `PrefabRecipe.DeclareStockRoot` with a
+supported stock component and ordered buffer. The client verified the clone
+on the first join and again on reconnect. Each connection received one
+readiness notification tied to its own offer.
+
 ### Planned buff uninstall on the candidate core
 
-On Windows V Rising server build `1.1.15.0-r101082-b2`, Emberglass core
-`913657596BE9BEDDD6299045A3C634D7A21B1644BCA88B1E8417021EDF915D57` passed
-planned uninstall for two saved enrollments.
+On Windows V Rising server build `1.1.15.0-r101082-b2`, the qualified core above
+passed planned uninstall for two saved enrollments whose retained declarations
+were rebound to its module version ID.
 
 - `example.plainclone` revision 5 with one enrolled Blood Rage buff.
 - HarvestAuthor (`example.harvest`) revision 2 with one buff on its unique offline owner.
@@ -47,13 +58,14 @@ recorded core and saved enrollments.
 
 [Authoring a planned-removal declaration](API.md#experimental-planned-removal-declaration)
 
-### Built-in Blood Rage demo on server startup
+### Fresh and exact-legacy Blood Rage startup
 
-The recorded candidate core passed two server-only startup checks with Stone
-off and demo application disabled. A fresh installation created no generated
-demo clone or manifest. An exact legacy entry registered one generated clone
-and preserved the manifest byte for byte. Offline coverage verifies that a
-conflicting legacy entry blocks orphan cleanup before destruction.
+The candidate removes the built-in demo buff application. In server-only
+startup checks with Stone off, a fresh installation created no demo clone or
+manifest. An exact legacy entry registered before orphan cleanup and
+materialized one clone once its stock source was available. The manifest was
+preserved byte for byte. Offline coverage verifies that a conflicting legacy
+entry blocks orphan cleanup before destruction.
 
 ### Paired boot with the migrated Stone1 enrollment
 
