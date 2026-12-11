@@ -5,7 +5,7 @@ custom prefabs as a public API, and it does not claim full client-synced prefab 
 
 ## Evidence Boundary
 
-`C:\Users\mitch\Downloads\PrefabFactory.cs` demonstrates the viable runtime shape: find source prefab entities by
+`PrefabFactory.cs` demonstrates the viable runtime shape: find source prefab entities by
 `PrefabGUID`, instantiate a source prefab, assign a generated `PrefabGUID`, add `Prefab`, update
 `PrefabCollectionSystem` lookup maps, emit `RegisterPrefab` / `RegisterPrefabEvent`, and call `RegisterPrefabs`.
 
@@ -55,7 +55,7 @@ persistence and IL2CPP registration are proven separately.
 
 ## Stunlock-Shaped Design Notes
 
-`C:\Users\mitch\Downloads\CustomPrefab.cs` is evidence for the intended native flow, not an API Emberglass can call or
+`CustomPrefab.cs` is evidence for the intended native flow, not an API Emberglass can call or
 copy. Its useful design lesson is that custom prefabs are descriptors first and prefab entities second: a builder carries
 asset identity, an optional base prefab, target worlds, component edits, optional blob data, and an optional network
 snapshot override, then a lifecycle system materializes that descriptor during a narrow game-data readiness window.
