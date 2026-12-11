@@ -19,7 +19,7 @@ internal static partial class StoneServer
     private static ulong serverWorld;
     private static Entity root, prefabRequest, itemRequest;
     private static ItemData expectedStock;
-    private static StoneIndexReceipt? preLoadIndex;
+    private static StoneIndexReadback? preLoadIndex;
     private static bool posting, posted, registered, loaderOpen, remapReturned, observed;
 
     private struct Original
@@ -29,11 +29,11 @@ internal static partial class StoneServer
         internal bool Normal(Exception? exception) => Entered && Returned && Ran && exception == null;
     }
 
-    private static void InstallStock(StoneBudget.Credit credit, bool ordinary = false)
+    private static void InstallStock(StoneBudget.Credit credit)
     {
         var harmony = new Harmony("io.zfolmt.emberglass.stone-ordinary-reload-server");
-        Install(typeof(PrefabCollectionSystem), "RegisterPrefabs", 100672254, ordinary ? nameof(BeforeOrdinaryRegistration) : nameof(BeforeRegistration), nameof(AfterRegistration));
-        Install(typeof(LoadPersistenceSystemV2), "OnUpdate", 100680371, ordinary ? nameof(BeforeOrdinaryLoader) : nameof(BeforeLoader), ordinary ? nameof(AfterOrdinaryLoader) : nameof(AfterLoader));
+        Install(typeof(PrefabCollectionSystem), "RegisterPrefabs", 100672254, nameof(BeforeOrdinaryRegistration), nameof(AfterRegistration));
+        Install(typeof(LoadPersistenceSystemV2), "OnUpdate", 100680371, nameof(BeforeOrdinaryLoader), nameof(AfterOrdinaryLoader));
         void Install(Type type, string name, int token, string prefix, string finalizer)
         {
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -55,23 +55,6 @@ internal static partial class StoneServer
     private static void OriginalReturned(bool __runOriginal, ref Original __state)
     {
         if (__state.Entered) { __state.Returned = true; __state.Ran = __runOriginal; }
-    }
-
-    private static void BeforeRegistration(PrefabCollectionSystem __instance, out Original __state)
-    {
-        __state = default;
-        if (posting) RefuseStone(StoneStage.Post, new StoneCheckFailure("stone-registration-reentry"));
-        if (OwnedPrefabStartup.ExplicitRegistration || posted || Volatile.Read(ref permission) == null) return;
-        var stage = StoneStage.Source;
-        string directSite = "";
-        try
-        {
-            MatchThread();
-            var scan = Budget.Begin(StoneWork.Source);
-            TryPostFromSource(scan, __instance, ref stage, ref directSite);
-            __state.Entered = posted;
-        }
-        catch (Exception failure) { RefuseStone(stage, failure, directSite); }
     }
 
     private static void TryPostFromSource(StoneBudget.Credit scan, PrefabCollectionSystem __instance,
@@ -164,57 +147,15 @@ internal static partial class StoneServer
         try
         {
             MatchThread();
-            Probe.Require(__state.Normal(__exception) && posted && !registered, "stone-registration-return");
-            if (ordinaryArmed) delayPhase = DelayPhase.Registered;
+            Probe.Require(ordinaryArmed && __state.Normal(__exception) && posted && !registered, "stone-registration-return");
+            delayPhase = DelayPhase.Registered;
             registered = true;
         }
         catch (Exception failure) { RefuseStone(StoneStage.RegistrationReturn, failure); }
         return __exception;
     }
 
-    private static void BeforeLoader(LoadPersistenceSystemV2 __instance, out Original __state)
-    {
-        __state = default;
-        if (observed || Volatile.Read(ref permission) == null) return;
-        try
-        {
-            MatchThread();
-            Probe.Require(!loaderOpen && registered, "stone-loader-before-stock-registration");
-            if (preLoadIndex == null)
-                preLoadIndex = Readback(Budget.Begin(StoneWork.PreLoadReadback), __instance);
-            loaderOpen = true;
-            __state.Entered = true;
-        }
-        catch (Exception failure) { RefuseStone(StoneStage.LoaderEnter, failure); }
-    }
-
-    private static Exception? AfterLoader(LoadPersistenceSystemV2 __instance, Original __state, Exception? __exception)
-    {
-        if (!__state.Entered) return __exception;
-        var stage = StoneStage.LoaderReturn;
-        try
-        {
-            MatchThread();
-            Probe.Require(__state.Normal(__exception) && loaderOpen, "stone-loader-original");
-            if (remapReturned)
-            {
-                Probe.Require(registered, "stone-loader-before-registration");
-                stage = StoneStage.Readback;
-                var receipt = Readback(Budget.Begin(StoneWork.Readback), __instance);
-                Probe.Require(receipt == preLoadIndex, "stone-loader-registration-drift");
-                stage = StoneStage.IndexReceipt;
-                _ = Budget.Begin(StoneWork.Record);
-                Probe.Write(Probe.IndexFile, receipt);
-                observed = true;
-                _ = AwaitInventoryReadPermit(receipt);
-            }
-        }
-        catch (Exception failure) { RefuseStone(stage, failure); }
-        finally { loaderOpen = false; }
-        return __exception;
-    }
-
-    private static unsafe StoneIndexReceipt Readback(StoneBudget.Credit credit, LoadPersistenceSystemV2 receiver, bool captureOwner = false)
+    private static unsafe StoneIndexReadback Readback(StoneBudget.Credit credit, LoadPersistenceSystemV2 receiver, bool captureOwner = false)
     {
         var world = credit.Read(() => receiver.World);
         Probe.Require(world != null && credit.Read(() => world.IsCreated) && credit.Read(() => world.IsServerWorld())
@@ -257,10 +198,10 @@ internal static partial class StoneServer
             && count is > 0 and <= 65536 && index >= 0 && index < count, "stone-item-key-index");
         int reverse = credit.Read(() => key.Items[index]._Value);
         Probe.Require(reverse == Key._Value, "stone-item-key-reverse");
-        var receipt = new StoneIndexReceipt(permission, serverWorld, Key._Value, index, count, reverse, stock.MaxAmount, inserted.MaxAmount,
+        var readback = new StoneIndexReadback(serverWorld, Key._Value, index, count, reverse, stock.MaxAmount, inserted.MaxAmount,
             cloneRow.MaxAmount, prefabRequest.Index, prefabRequest.Version, itemRequest.Index, itemRequest.Version, true, true);
-        if (captureOwner) savedRemovalOwner = CaptureSavedOwner(credit, world!, manager, receipt);
-        return receipt;
+        if (captureOwner) savedRemovalOwner = CaptureSavedOwner(credit, world!, manager, readback);
+        return readback;
     }
 
     private static NativeParallelHashMap<PrefabGUID, ItemData> ReadStockMap(StoneBudget.Credit credit, World world)

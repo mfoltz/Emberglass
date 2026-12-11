@@ -11,6 +11,7 @@ internal static partial class StoneServer
 {
     private const int EntryRva = 0x7F0F1C0;
     private const int CallerRva = 0x7F05B1F;
+    private const string ServerHash = "7D0FEA00D454AFBB9FEF16C5D2AAD023EA07D41EB38A860D6072142B18F6F2F1";
     private const string GameHash = "FF366577FB0C707C42B8BDE242304653AAA37F6FF0665AB9520150CEB692AED1";
     private const string EntryBytes = "488BC44C894820488950104889480853565741544155415641574881ECA00100";
     private const string CallerBytes = "E89C9600000F28842490000000";
@@ -20,11 +21,9 @@ internal static partial class StoneServer
 
     private static readonly RawEntry GuardEntry = Forward;
     private static RawEntry? original;
-    private static SaveGrant? permission;
     private static EntryPermit? permit;
     private static INativeDetour? detour;
     private static int managedOwnerThread;
-    private static OwnerStamp? verifiedOwner;
 
     internal static void ArmOrdinary(RemovalSavePin? pin = null)
     {
@@ -41,21 +40,21 @@ internal static partial class StoneServer
         using var self = host.Read(Process.GetCurrentProcess);
         string imagePath = Environment.ProcessPath!;
         Probe.Require(RuntimeInformation.ProcessArchitecture == Architecture.X64 && detour == null
-            && host.Read(() => MatchesPinnedImage(imagePath, 140616, Probe.ServerHash)), "stone-server-build");
+            && host.Read(() => MatchesPinnedImage(imagePath, 140616, ServerHash)), "stone-server-build");
         var install = Budget.Begin(StoneWork.Install);
-        var (_, _, image, imageSize) = InstallRemap(self, install, Path.GetDirectoryName(imagePath)!);
+        var (image, imageSize) = InstallRemap(self, install, Path.GetDirectoryName(imagePath)!);
         Probe.Require(install.Read(() => BytesAt(image + 0x7F18C30, "C7413805000000C3"))
             && install.Read(() => BytesAt(image + 0x7F0503B, "3977380F8F45100000"))
             && install.Read(() => BytesAt(image + 0x7F06088, "C3FF4F38EBD5"))
             && install.Read(() => BytesAt(image + 0x7F051A3, "E878910100")), "stone-delay-native-drift");
-        InstallStock(install, ordinary: true);
+        InstallStock(install);
         InstallFileGuard(install, image, imageSize);
         if (removal) InstallRemovalOpen(install, image, imageSize);
         pathCredit = host;
         ordinaryArmed = true;
     }
 
-    private static (nint Entry, nint Trampoline, nint Image, int Size) InstallRemap(
+    private static (nint Image, int Size) InstallRemap(
         Process self, StoneBudget.Credit install, string installDirectory)
     {
         var modules = install.Read(() => self.Modules.Cast<ProcessModule>().Where(m => string.Equals(m.ModuleName, "GameAssembly.dll", StringComparison.OrdinalIgnoreCase)).ToArray());
@@ -79,7 +78,7 @@ internal static partial class StoneServer
         Probe.Require(detour.IsApplied && trampoline != 0 && trampoline != entry && generatedOriginal != null
             && !install.Read(() => BytesAt(entry, EntryBytes)) && install.Read(() => BytesAt(caller, CallerBytes)), "remap-detour-not-applied");
         original = Marshal.GetDelegateForFunctionPointer<RawEntry>(trampoline);
-        return (entry, trampoline, image, size);
+        return (image, size);
     }
 
     internal static bool MatchesPinnedImage(string path, long length, string digest)
@@ -102,13 +101,9 @@ internal static partial class StoneServer
         try
         {
             MatchThread();
-            var grant = Volatile.Read(ref permission);
             var target = original;
-            bool permitted = ordinaryArmed
-                ? fileReadReturned && activeFileLoader != null && delayReadEntry
-                : grant != null;
-            Probe.Require(permitted && target != null && loaderOpen && preLoadIndex != null && registered
-                && !remapReturned, "stone-remap-order");
+            Probe.Require(ordinaryArmed && fileReadReturned && activeFileLoader != null && delayReadEntry
+                && target != null && loaderOpen && preLoadIndex != null && registered && !remapReturned, "stone-remap-order");
             var credit = Budget.Begin(StoneWork.Remap);
             Probe.Require(permit?.TryConsume(credit.Read(GetCurrentThreadId), receiver, job, allocator, firstMap, secondMap) == true,
                 "stone-remap-permit");
@@ -116,10 +111,6 @@ internal static partial class StoneServer
             stage = StoneStage.RemapOriginal;
             target!(receiver, job, allocator, firstMap, secondMap, method);
             remapReturned = true;
-            if (ordinaryArmed) return;
-            stage = StoneStage.RemapReceipt;
-            _ = Budget.Begin(StoneWork.Record);
-            Probe.Write(Probe.ReturnFile, new RemapReturn(grant!, 1));
         }
         catch (Exception failure) { RefuseStone(stage, failure); }
     }
@@ -129,10 +120,13 @@ internal static partial class StoneServer
     {
         try
         {
-            bool admitted = Budget.AdmitRefusal();
-            if (ordinaryArmed) OwnedPrefabStartup.StopProtectedServer(failure);
-            if (admitted && Volatile.Read(ref verifiedOwner) is { } owner)
-                Probe.Write(Probe.FaultFile, StoneRefusalReceipt.Capture(owner, stage, failure, directSite));
+            Budget.AdmitRefusal();
+            if (ordinaryArmed)
+            {
+                var site = failure is StoneCallFailure call ? call.Site : directSite;
+                var context = site.Length == 0 ? stage.ToString() : $"{stage}, {site}";
+                OwnedPrefabStartup.StopProtectedServer(new InvalidOperationException($"{failure.Message} [{context}]", failure));
+            }
         }
         catch (Exception) { /* Failure reporting never authorizes forwarding or suppresses refusal. */ }
         Probe.Refuse();

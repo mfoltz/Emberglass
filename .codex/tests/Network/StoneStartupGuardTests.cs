@@ -183,6 +183,18 @@ public sealed class StoneStartupGuardTests
             type.Name is "ClientActivation" or "SealedActivation" or "ClientInstalled" or "ClientReady" or "StonePresentation");
     }
 
+    [Fact]
+    public void ShippingAssemblyExcludesStoneServerLauncher()
+    {
+        using var module = ModuleDefinition.ReadModule(typeof(ManagedPrefabConfig).Assembly.Location);
+        var server = module.Types.Single(type => type.Name == "StoneServer");
+        Assert.DoesNotContain(server.Methods, method => method.Name is "Activate" or "BeforeRegistration" or
+            "BeforeLoader" or "AfterLoader" or "AwaitInventoryReadPermit");
+        Assert.DoesNotContain(module.Types, type => type.Namespace == server.Namespace &&
+            type.Name is "SaveGrant" or "OwnerStamp" or "RemapReturn" or "StoneRefusalReceipt" or
+                "StoneIndexReceipt" or "InventoryReadPermit" or "LoadedStoneStack");
+    }
+
     // Inspect the actual release DLL without invoking game hooks or terminating the test host.
     [Theory]
     [InlineData("Plugin", "Load", "InitializeOrdinaryServer InitializeOrdinaryClient ConfigureTransferSettings Initialize")]
@@ -192,9 +204,12 @@ public sealed class StoneStartupGuardTests
     [InlineData("StoneServer", "PostAfterReadFreeReturn", "TryPostFromSource")]
     [InlineData("StoneServer", "BeforeOrdinaryLoader", "VerifyFirstRetirement")]
     [InlineData("StoneServer", "VerifyFirstRetirement", "ReadStockSelection Readback")]
-    [InlineData("StoneServer", "Readback", "stone-request-retirement Require stone-item-map-readback Require")]
+    [InlineData("StoneServer", "Readback", "stone-request-retirement Require stone-item-map-readback Require stone-item-key-reverse Require CaptureSavedOwner")]
+    [InlineData("StoneServer", "Forward", "stone-remap-order Require TryConsume stone-remap-permit Require Invoke")]
     [InlineData("StoneServer", "ForwardFileRead", "RequireConsumerDecision get_FirstRetirementVerified stone-file-invocation Require stone-file-path Require Readback stone-delay-index-drift Require Invoke")]
-    [InlineData("StoneServer", "AfterOrdinaryLoader", "Readback PublishOrdinaryIndex")]
+    [InlineData("StoneServer", "AfterOrdinaryLoader", "Readback op_Equality stone-loader-registration-drift Require WaitForStockStartup PublishOrdinaryIndex")]
+    [InlineData("StoneServer", "PublishOrdinaryIndex", "stone-session-world Require Copy Exchange Serve")]
+    [InlineData("StoneServer", "RemoveSavedStack", "stone-removal-owner-connected Require stone-removal-owner-link Require ScanInventory stone-removal-stock-return Require ScanInventory stone-removal-observation-deadline Require")]
     [InlineData("StoneClient", "ArmOrdinary", "Request stone-local-index-profile Require InstallHooks")]
     [InlineData("StoneClient", "BeforeReceive", "get_InTime client-receive-before-registration Require client-session-world Require Copy Matches client-stock-session-or-index-mismatch Require get_MaxAmount VerifyStockItemMap")]
     [InlineData("StoneClient", "AfterReceive", "Normal client-receive-return Require PostPresentation")]

@@ -128,11 +128,11 @@ internal static partial class StoneServer
                 var credit = removalMode
                     ? Interlocked.Exchange(ref removalOwnerCredit, null) ?? throw new StoneCheckFailure("stone-removal-stream-credit")
                     : Budget.Begin(StoneWork.Readback);
-                var receipt = Readback(credit, __instance, captureOwner: removalMode);
-                Probe.Require(receipt == preLoadIndex, "stone-loader-registration-drift");
+                var readback = Readback(credit, __instance, captureOwner: removalMode);
+                Probe.Require(readback == preLoadIndex, "stone-loader-registration-drift");
                 if (removalMode)
                     WaitForStockStartup(credit, savedRemovalOwner ?? throw new StoneCheckFailure("stone-removal-owner-missing"));
-                else PublishOrdinaryIndex(credit, __instance, receipt);
+                else PublishOrdinaryIndex(credit, __instance, readback);
                 observed = true;
                 delayReadbackCredit = null;
                 delayIdentityCredit = null;
@@ -144,16 +144,16 @@ internal static partial class StoneServer
         return __exception;
     }
 
-    private static void PublishOrdinaryIndex(StoneBudget.Credit credit, LoadPersistenceSystemV2 loader, StoneIndexReceipt receipt)
+    private static void PublishOrdinaryIndex(StoneBudget.Credit credit, LoadPersistenceSystemV2 loader, StoneIndexReadback readback)
     {
         var world = credit.Read(() => loader.World);
         var type = credit.Read(Il2CppType.Of<ServerBootstrapSystem>);
         var system = credit.Read(() => world.GetExistingSystemManaged(type));
         var bootstrap = credit.Read(() => system.TryCast<ServerBootstrapSystem>());
-        Probe.Require(bootstrap != null && credit.Read(() => bootstrap!.World.SequenceNumber) == receipt.World, "stone-session-world");
+        Probe.Require(bootstrap != null && credit.Read(() => bootstrap!.World.SequenceNumber) == readback.World, "stone-session-world");
         var session = credit.Read(() => bootstrap!.SessionGuid);
-        var proof = new LocalIndexProof(StockSession.Copy(session), receipt.Guid, receipt.Index,
-            receipt.Count, receipt.ReverseGuid, receipt.StockMaxAmount);
+        var proof = new LocalIndexProof(StockSession.Copy(session), readback.Guid, readback.Index,
+            readback.Count, readback.ReverseGuid, readback.StockMaxAmount);
         byte[] key = Interlocked.Exchange(ref ordinarySigningKey, null) ?? throw new InvalidOperationException("stone-signing-key-missing");
         LocalIndexExchange.Serve(StoneIdentity.Profile, proof, key, error => Plugin.Logger.LogError($"Stone index exchange refused ({error.Message})."));
         Plugin.Logger.LogInfo($"Stone registration verified before file read and at loader return. Local Stone index {proof.Index} is ready for one client.");

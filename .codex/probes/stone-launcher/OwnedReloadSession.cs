@@ -1,6 +1,5 @@
 #nullable enable
 
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -20,7 +19,7 @@ internal static partial class Probe
     internal const string ServerHash = "7D0FEA00D454AFBB9FEF16C5D2AAD023EA07D41EB38A860D6072142B18F6F2F1";
     internal static string Run { get; private set; } = "offline-fixture";
     private const string SlotName = "stone-stock-reload";
-    internal const string WorkspaceVariable = ProtectedStartupProcess.WorkspaceVariable;
+    internal const string WorkspaceVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_WORKSPACE";
     internal const string AttemptVariable = "EMBERGLASS_MANAGED_PREFAB_ATTEMPT";
     internal const string ConfigDigestVariable = "EMBERGLASS_MANAGED_PREFAB_CONFIG_SHA256";
     internal static string Repository { get; private set; } = "";
@@ -57,11 +56,6 @@ internal static partial class Probe
     internal const uint RefusalCode = ProtectedStartupProcess.RefusalCode;
     internal const int DeadlineMilliseconds = 300_000;
     internal const int ShutdownMilliseconds = 30_000;
-
-    internal static void Require(bool condition, string reason)
-    {
-        if (!condition) throw new StoneCheckFailure(reason);
-    }
 
     internal static bool IsNonce(string? value) => value is { Length: 64 }
         && value.All(c => c is >= 'A' and <= 'F' or >= '0' and <= '9');
@@ -124,8 +118,5 @@ internal static partial class Probe
     internal static bool ValidReceipt(ArmReceipt? receipt, OwnerStamp stamp) =>
         receipt is { Contract: Schema, Entry: > 0, Trampoline: > 0 } && receipt.Owner == stamp
         && receipt.Entry != receipt.Trampoline;
-
-    [System.Diagnostics.CodeAnalysis.DoesNotReturn]
-    internal static void Refuse() => ProtectedStartupProcess.Refuse();
 
 }

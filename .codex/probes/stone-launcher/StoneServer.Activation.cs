@@ -7,6 +7,8 @@ using BepInEx.Unity.IL2CPP.Hook;
 
 namespace Emberglass.CustomPrefabs.StoneReload;
 
+// Historical launcher source for the server implementation at 32d240e.
+// Use that revision's source together when reconstructing the proof.
 internal static partial class StoneServer
 {
     internal static void Activate()

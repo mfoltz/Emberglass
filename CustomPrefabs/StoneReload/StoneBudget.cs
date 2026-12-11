@@ -8,7 +8,8 @@ namespace Emberglass.CustomPrefabs.StoneReload;
 
 internal static class ExperimentalPolicy
 {
-    internal const string Schedule = "stone-config-reload.p1|server760|client592|records4:4+fault1|supervisor609|stop1x32|settings600-0:" + StockSettings.Digest;
+    private const string StockSettingsDigest = "93BB9BA99B087C24503A51D8E142ADFEAA74A5327E6FD885D9C558F717693A74";
+    internal const string Schedule = "stone-config-reload.p1|server760|client592|records4:4+fault1|supervisor609|stop1x32|settings600-0:" + StockSettingsDigest;
     internal static readonly string Digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Schedule)));
     internal static readonly string RemovalDigest = Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes(Schedule + "|stone1-removal-v2|stream18+owner58|wait599|remove73|observe43|slots35")));

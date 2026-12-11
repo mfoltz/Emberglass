@@ -5,8 +5,6 @@ namespace Emberglass.CustomPrefabs;
 
 internal static class ProtectedStartupProcess
 {
-    // The existing attended launcher uses this variable to select its startup route.
-    internal const string WorkspaceVariable = "EMBERGLASS_STONE_ORDINARY_RELOAD_WORKSPACE";
     internal const uint RefusalCode = 0x5A71;
 
     [DoesNotReturn]

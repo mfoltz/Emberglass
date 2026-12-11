@@ -7,12 +7,12 @@ namespace Emberglass.CustomPrefabs.StoneReload;
 
 internal static partial class StoneServer
 {
-    private sealed record SavedStoneOwner(StoneIndexReceipt Index, Entity User, Entity Character);
+    private sealed record SavedStoneOwner(StoneIndexReadback Index, Entity User, Entity Character);
 
     // The stock query includes disabled users and requires the temporary LoadedTag.
-    // Keep only the versioned identities and the current load receipt beyond the callback.
+    // Keep only the versioned identities and the current load readback beyond the callback.
     private static SavedStoneOwner CaptureSavedOwner(StoneBudget.Credit credit, World world, EntityManager manager,
-        StoneIndexReceipt index)
+        StoneIndexReadback index)
     {
         credit.Charge(); manager.CompleteDependencyBeforeRO<User>();
         credit.Charge(); manager.CompleteDependencyBeforeRO<PlayerCharacter>();

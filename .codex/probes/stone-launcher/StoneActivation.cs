@@ -17,7 +17,7 @@ internal sealed record ClientActivation(string Contract, string Policy, string A
             && client.Image == Probe.ClientImage && owner != null && owner.Image == Probe.ServerImage
             && owner.Pid > 0 && owner.Pid != client.Pid && owner.CreationFileTime > 0 && owner.Nonce == client.Nonce
             && Probe.ValidReceipt(grant?.Arm, owner) && grant?.SaveSHA256 == Probe.SeedHash
-            && Probe.IsNonce(ServerEvidenceHash) && StoneIdentity.Verify(Server, grant)
+            && Probe.IsNonce(ServerEvidenceHash) && StoneLauncherIndex.Verify(Server, grant)
             && DeadlineTicks > now && DeadlineTicks - now <= TimeSpan.FromMinutes(5).Ticks;
     }
 
