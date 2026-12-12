@@ -130,6 +130,7 @@ internal sealed class CustomPrefabManifestStore
     public void RecordRegistration(CustomPrefabRegistration registration)
     {
         CustomPrefabManifest manifest = Load();
+        OwnedPrefabStartup.ValidateManifest(manifest, requireAuthors: true);
         CustomPrefabManifestEntry entry = new(
             registration.ProviderId,
             registration.SourcePrefabGuid,
@@ -145,6 +146,8 @@ internal sealed class CustomPrefabManifestStore
             if (author?.Registration != registration) throw new InvalidDataException("Missing planned-removal author.");
             entry = entry with { PlannedRecipe = RetainedRootRecipe.Create(author) };
         }
+        if (OwnedPrefabStartup.IsRetired(entry))
+            throw new InvalidDataException("Reserved legacy prefab identity.");
         var prior = manifest.Entries.SingleOrDefault(row => row.GeneratedPrefabGuid == entry.GeneratedPrefabGuid);
         if (prior != null && (prior.PlannedRecipe != null || entry.PlannedRecipe != null) && prior != entry)
             throw new InvalidDataException("Conflicting retained removal declaration. Preserve the original and use a new recipe identity.");

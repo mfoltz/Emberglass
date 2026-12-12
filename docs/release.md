@@ -10,7 +10,35 @@ Run the Build workflow manually on the candidate branch to build the ZIP, verify
 
 Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expects loose release assets and an earlier core pin. Skip the Thunderstore rehearsal and publication steps below for this candidate.
 
-The qualified Windows candidate has core SHA-256
+### Public API candidate
+
+Local Windows offline pins after the public API cut
+
+| File | SHA-256 |
+| --- | --- |
+| Emberglass.dll | `C1342F046DF12E7B0A508989DD10951B2583BEACB0EEFE29A891B0DB46F5D54A` |
+| Emberglass-0.5.0-pre.zip | `FAB598ABE92C48C9B5033D755F168C57849A20421A4FD937E7BEB962C3E39E2C` |
+
+The DLL module version ID is `94bd9881-6d38-4974-812a-cfeb1213cdb1`.
+The ZIP preview uses Git-normalized working files. Confirm the committed and
+hosted packages match before relying on these pins.
+
+Keep the draft blocked until the exact packaged DLL passes fresh paired startup,
+authenticated stock-root join and reconnect with client readback and one notice
+per connection, and the enabled Bloodcraft/Eclipse bridge. Require authenticated
+registration, then config and progress, without legacy fallback. Verify retired
+and conflicting enrollments on disposable profiles before any save read or write.
+Recheck the hosted ZIP against the local pins. Older runtime receipts apply only
+to their named binaries.
+
+### Historical private compatibility baseline
+
+The procedures and live results below describe earlier builds. The public DLL
+does not run Stone, register legacy demo buffs or remove saved buffs. Preserve
+the complete original installation and world. See the
+[compatibility inventory and recovery notes](../.codex/compatibility/F1050F24/README.md).
+
+The Windows baseline at `1841c09` has core SHA-256
 `F1050F240CC9339BC489AB2E3DD89E905573417A33D9C1CD8952090A118A0C13`
 and module version ID `1014773e-eec2-4ef0-90f7-b4e815c2fbc9`.
 
@@ -151,7 +179,7 @@ startup refuses, restore the matching pre-upgrade core, consumer, profiles,
 trust files, declaration, and save before using the enrolled world again.
 [Historical Stone configuration and rollback](stone-startup-integration.md)
 
-## 0.5.0 Bloodcraft/Eclipse compatibility
+## Historical 0.5.0 Bloodcraft/Eclipse compatibility
 
 The reproducible 0.5.0 ZIP `30AD994B…4C8CF22` passed the focused bridge check with core `4920EA37…3C55E2ED` on both endpoints. Bloodcraft 1.13.26 (patched diagnostic) accepted authenticated registration, and Eclipse 1.3.17 received config followed by progress before disconnect. See the [tested DLL hashes and closeout receipt](testing/bloodcraft-eclipse-bridge-proof.md#reproducible-050-zip).
 

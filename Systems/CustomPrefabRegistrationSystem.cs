@@ -65,8 +65,7 @@ public sealed class CustomPrefabRegistrationSystem : SystemBase
                 VWorld.Log.LogInfo($"[CustomPrefabs] Waiting for source prefab availability; activeRegistrations={activeRegistrationCount}, attempts={_attempts}.");
             }
 
-            bool replayReady = SavedBuffUninstall.TryReplay(World);
-            _ran = replayReady && ShouldDisableAfterAttempt(activeRegistrationCount, completedRegistrationCount);
+            _ran = ShouldDisableAfterAttempt(activeRegistrationCount, completedRegistrationCount);
         }
         catch (Exception ex)
         {

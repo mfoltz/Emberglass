@@ -352,7 +352,7 @@ internal sealed class CustomPrefabRegistrar
         registerPrefabEntity.Write(registerPrefab);
         registerPrefabEntity.Write(registerPrefabEvent);
 
-        OwnedPrefabStartup.RegisterExplicitly(prefabCollectionSystem);
+        prefabCollectionSystem.RegisterPrefabs();
         if (ReadMapping(prefabCollectionSystem, generatedPrefabGuid, convertedAssetData, prefabTarget) != CloneMapping.Exact)
         {
             reason = "post-registration clone mapping mismatch";

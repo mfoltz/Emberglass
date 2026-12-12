@@ -1,5 +1,11 @@
 # Historical Stone startup integration on the 0.4.0 base
 
+**Historical builds only.** The public API package refuses retained Stone
+enrollments even with the profile off or absent. Keep the original consumer,
+matched core, config, trust files, world, declaration and rollback copy together.
+Restore the full verified set before using this guide. Do not clear a refusal
+by deleting files. See the [recovery notes](../.codex/compatibility/F1050F24/README.md).
+
 Stone defaults to off when the config file or its managed profile setting is absent.
 Pair the pinned Windows server and client on a disposable stock world with Stone off. Both endpoints need their ordinary handshake trust files before opting in.
 This integration uses the same-host, server-first index exchange. The server publishes the signed index after the loader returns. The client compares its local index and stock session before first Receive.

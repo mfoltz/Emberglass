@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>Emberglass.Network.Tests</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <Network>../../../tests/Network</Network>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.733" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <Reference Include="Emberglass" HintPath="$(QualifiedCore)" />
+    <ProjectReference Include="../../../tests/Emberglass.TestStubs/Emberglass.TestStubs.csproj" />
+    <Compile Include="$(Network)/TestAssemblySetup.cs;$(Network)/StockFixtureProcess.cs" />
+    <None Include="../../../migration-fixtures/*.declaration" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CopyAuthorFixture" AfterTargets="Build">
+    <ItemGroup>
+      <AuthorFiles Include="$(Network)/bin/$(Configuration)/net6.0/stock-fixture/server/*.dll" />
+    </ItemGroup>
+    <Error Condition="'@(AuthorFiles)' == ''" Text="Build the public network tests first." />
+    <Copy SourceFiles="@(AuthorFiles)" DestinationFolder="$(TargetDir)stock-fixture/server" />
+  </Target>
+  <Target Name="VerifyHistoricalCore" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(QualifiedCore)')" Text="Supply -p:QualifiedCore=path to the historical Emberglass.dll." />
+    <GetFileHash Files="$(QualifiedCore)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="CoreHash" />
+    </GetFileHash>
+    <Error Condition="'$(CoreHash)' != 'F1050F240CC9339BC489AB2E3DD89E905573417A33D9C1CD8952090A118A0C13'" Text="Wrong historical Emberglass.dll." />
+  </Target>
+</Project>

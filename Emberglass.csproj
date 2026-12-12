@@ -17,8 +17,8 @@
         <NuGetAudit>False</NuGetAudit>
     </PropertyGroup>
 	
-    <ItemGroup Condition="'$(IncludeStonePrefabProvider)' == 'false'">
-        <Compile Remove="CustomPrefabs/StoneReload/**/*.cs" />
+    <ItemGroup>
+        <Compile Remove=".codex/**/*.cs" />
     </ItemGroup>
 
     <Target Name="BuildToServer" AfterTargets="Build" Condition="'$(DeployToServer)' != 'false'">

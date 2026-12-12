@@ -10,7 +10,7 @@ $expectedCore = "4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2E
 $defaultOutput = "dist\thunderstore-rehearsal"
 $packageSuffix = ""
 if ($GitHubPrerelease) {
-    $expectedCore = "F1050F240CC9339BC489AB2E3DD89E905573417A33D9C1CD8952090A118A0C13"
+    $expectedCore = "C1342F046DF12E7B0A508989DD10951B2583BEACB0EEFE29A891B0DB46F5D54A"
     $defaultOutput = "dist\github-prerelease"
     $packageSuffix = "-pre"
 }
@@ -20,7 +20,7 @@ if (-not $CorePath) {
 }
 $core = Get-Item -LiteralPath $CorePath
 if ((Get-FileHash -LiteralPath $core.FullName -Algorithm SHA256).Hash -ne $expectedCore) {
-    throw "Unqualified Emberglass.dll at $($core.FullName). Expected SHA-256 $expectedCore."
+    throw "Unexpected Emberglass.dll at $($core.FullName). Expected SHA-256 $expectedCore."
 }
 
 [xml]$project = Get-Content -LiteralPath (Join-Path $repoRoot "Emberglass.csproj") -Raw
@@ -89,7 +89,7 @@ try {
         $stream = $zip.GetEntry("Emberglass.dll").Open()
         try {
             if ((Get-FileHash -InputStream $stream -Algorithm SHA256).Hash -ne $expectedCore) {
-                throw "Packaged Emberglass.dll differs from the qualified core."
+                throw "Packaged Emberglass.dll differs from the pinned core."
             }
         } finally {
             $stream.Dispose()

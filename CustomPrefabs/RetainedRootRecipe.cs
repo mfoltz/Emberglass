@@ -49,22 +49,4 @@ internal sealed record RetainedRootRecipe(int Revision, string CoreBuild, string
         return Convert.TryFromBase64String(encoded, bytes, out int count)
             && Convert.ToBase64String(bytes[..count]) == encoded && RootRecipeWire.TryDecode(bytes[..count].ToArray(), out _);
     }
-
-    internal static CustomPrefabManifestEntry SelectBuffForRemoval(IEnumerable<CustomPrefabManifestEntry> entries,
-        string digest, Func<CustomPrefabManifestEntry, bool> providerPresent, string plugins, string core)
-    {
-        var entry = entries.Single(e => e.CleanupPolicy == CustomPrefabCleanupPolicy.PlannedRemoval &&
-            e.PlannedRecipe?.Revision == 2 && e.PlannedRecipe.Digest == digest);
-        VerifyRemovalEligibility(entry, providerPresent(entry), plugins, core);
-        return entry;
-    }
-
-    internal static void VerifyRemovalEligibility(CustomPrefabManifestEntry entry, bool providerLoaded,
-        string pluginDirectory, string corePath)
-    {
-        ValidateEntry(entry);
-        if (entry.PlannedRecipe?.CoreBuild != typeof(Plugin).Module.ModuleVersionId.ToString("N") || providerLoaded)
-            throw new InvalidDataException("Removal requires the declaring build and an absent provider.");
-        RetainedConsumer.VerifyInstallation(pluginDirectory, corePath, null);
-    }
 }

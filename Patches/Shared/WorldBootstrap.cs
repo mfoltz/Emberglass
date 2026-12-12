@@ -49,6 +49,7 @@ public static class WorldBootstrapPatches
 
             if (world.IsServerWorld())
             {
+                CustomPrefabs.OwnedPrefabStartup.CheckBeforeWorld();
                 var updateGroup = world.GetOrCreateSystemManaged<UpdateGroup>();
                 ExecuteRegistration(_serverSystems, type => AddSystem(world, updateGroup, type), updateGroup.SortSystems);
             }

@@ -89,9 +89,6 @@ describes enrollment for the tested saved-buff cases.
 | `ServerConfigChangeResponse<TValue>` | Supporting | Server response payload for config updates (authoritative value + rejection reason). |
 | `ServerConfigChangeValidation<TValue>` | Supporting | Validation result for server-scoped config updates. |
 | `ServerConfigChangeHandlers` | Supporting | Server-side registration of config change handlers. |
-| `MySettings` | Experimental | Demo-only sample settings model. |
-| `MySettingsSpec` | Experimental | Demo-only binding spec for `MySettings`. |
-| `ConfigDemo` | Experimental | Demo-only wiring example for live settings. |
 
 `Binding<TSettings, TValue>` now includes `ConfigScope` and `ReloadPolicy` metadata. `MenuOptionBindings` honors
 `ReloadPolicy.OnChange` by requesting reloads only when a menu option actually changes its value; `ReloadPolicy.None`
@@ -215,15 +212,11 @@ identity to retain the revision and both world-specific edit plans. The default
 `DeclareRoot` policy is quarantine. Reusing an enrolled identity with conflicting
 removal terms refuses and preserves its original record. The legacy orphan scan
 skips these planned-removal entries. The retained declaration is bound to the
-declaring core's module version ID. The operator procedure requires that build
-and physical absence of the consumer on the isolated profile. See the
-[tested scope and recovery procedure](release.md#planned-buff-uninstall-on-the-candidate-core).
+declaring core's module version ID. The server checks that build at startup.
+Before injecting server systems, it verifies the loaded author's identity
+and both plans. A missing author or a conflicting declaration stops startup. The public package has no executor
+for planned removal. Keep the declaring build, author, manifest, profile and
+world together. A declaration alone does not establish safe uninstall.
 
-[Plain-clone example consumer](../.codex/tests/PlainCloneExample/Plugin.cs)
-
-### HarvestAuthor revision-2 planned uninstall
-
-The tested revision-2 enrollment retained a single `Harvest_Removable` buff on
-one offline owner. The [operator guide](release.md#planned-buff-uninstall-on-the-candidate-core)
-records the qualified core, the exact digest requirement, and the scope of the
-revision-2 and revision-5 results.
+The [historical operator guide](release.md#planned-buff-uninstall-on-the-candidate-core)
+applies only to the recorded private builds and enrollments.

@@ -6,7 +6,7 @@ $build = [IO.Path]::GetFullPath($BuildDirectory)
 if (Test-Path -LiteralPath $build) { throw "Choose a fresh build directory: $build" }
 [void][IO.Directory]::CreateDirectory($build)
 
-# Debug document checksums include line endings. Recreate the qualified source
+# Debug document checksums include line endings. Recreate the pinned source
 # bytes in isolation, leaving the checkout and the operator's profiles untouched.
 $files = git -C $root ls-files -- '*.cs' Emberglass.csproj .editorconfig .codex/install.sh
 if ($LASTEXITCODE) { throw 'Cannot enumerate tracked build inputs.' }
@@ -28,8 +28,8 @@ foreach ($file in $files) {
 
 $sdk = '11.0.100-rc.3.26522.148'
 @{ sdk = @{ version = $sdk; rollForward = 'disable' } } | ConvertTo-Json | Set-Content (Join-Path $build global.json)
-# This is the embedded debug path of the qualified build, not a filesystem dependency.
-$debugRoot = 'C:\Users\mitch\.codex\visualizations\2026\11\04\01a1a80e-3d37-7281-b978-ca6d7f1cc0f0\harvest-uninstall-receipts'
+# Stable virtual path for the public assembly's debug documents.
+$debugRoot = '/_/Emberglass'
 $env:PathMap = "$build=$debugRoot"
 $env:EnableSourceLink = 'false'
 $env:EmbedUntrackedSources = 'false'
@@ -50,6 +50,6 @@ if ($CoreOnly) { return }
 $output = Join-Path $root 'dist/github-prerelease'
 & "$PSScriptRoot/package-thunderstore.ps1" -GitHubPrerelease -CorePath "$build/bin/Release/net6.0/Emberglass.dll" -OutputDirectory $output
 $archive = Join-Path $output 'Emberglass-0.5.0-pre.zip'
-if ((Get-FileHash -LiteralPath $archive).Hash -ne 'E4752126467F74D4AB6C80DD7E79909CE9EBB568105E1F6AFD94CA2C5A212B51') {
-    throw 'Pre-release ZIP differs from the qualified archive.'
+if ((Get-FileHash -LiteralPath $archive).Hash -ne 'FAB598ABE92C48C9B5033D755F168C57849A20421A4FD937E7BEB962C3E39E2C') {
+    throw 'Pre-release ZIP differs from the pinned archive.'
 }
