@@ -12,7 +12,7 @@ Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expe
 
 ### Public API candidate
 
-Local Windows offline pins after the public API cut
+Verified Windows artifacts for `f4de47e`
 
 | File | SHA-256 |
 | --- | --- |
@@ -20,16 +20,21 @@ Local Windows offline pins after the public API cut
 | Emberglass-0.5.0-pre.zip | `FAB598ABE92C48C9B5033D755F168C57849A20421A4FD937E7BEB962C3E39E2C` |
 
 The DLL module version ID is `94bd9881-6d38-4974-812a-cfeb1213cdb1`.
-The ZIP preview uses Git-normalized working files. Confirm the committed and
-hosted packages match before relying on these pins.
+The [hosted build](https://github.com/mfoltz/Emberglass/actions/runs/49008111590)
+reproduced the five-entry ZIP from committed assets byte for byte.
+All 295 API and network tests passed.
 
-Keep the draft blocked until the exact packaged DLL passes fresh paired startup,
-authenticated stock-root join and reconnect with client readback and one notice
-per connection, and the enabled Bloodcraft/Eclipse bridge. Require authenticated
-registration, then config and progress, without legacy fallback. Verify retired
-and conflicting enrollments on disposable profiles before any save read or write.
-Recheck the hosted ZIP against the local pins. Older runtime receipts apply only
-to their named binaries.
+On Windows, fresh startup created no demo clone or manifest. Join and reconnect
+each produced a distinct authenticated offer, matching client readback and one
+readiness notice. The [enabled bridge](testing/bloodcraft-eclipse-bridge-proof.md#public-api-candidate-f4de47e)
+delivered config and progress without chat fallback.
+
+Seven disposable servers stopped with `0x5A71` before cleanup or persistence.
+With the old Stone profile, profile off or profile missing, the locked Stone1
+save, manifest, declaration and rollback copy stayed unchanged. The other four
+checks used manifests alone for exact and conflicting legacy Blood Rage entries
+and the revision 5 and revision 2 buff enrollments. All four manifests stayed
+unchanged. These results apply to the binaries above.
 
 ### Historical private compatibility baseline
 
@@ -51,7 +56,7 @@ readiness notification tied to its own offer.
 
 ### Planned buff uninstall on the candidate core
 
-On Windows V Rising server build `1.1.15.0-r101082-b2`, the qualified core above
+On Windows V Rising server build `1.1.15.0-r101082-b2`, the private `1841c09` core
 passed planned uninstall for two saved enrollments whose retained declarations
 were rebound to its module version ID.
 
@@ -66,29 +71,14 @@ recorded core and saved enrollments.
 
 #### Operator procedure for a tested enrollment
 
-1. Stop the game. Keep a verified backup of the original save, server profile,
-   loader configuration, retained `BepInEx/config/Emberglass/CustomPrefabs.json`,
-   and matching core and consumer DLLs together. Work on a disposable copy.
-2. Use the matching declaring build and retained manifest. Keep only the
-   matching Emberglass DLL in the disposable server's plugin directory and
-   keep the enrolled player offline. A core with a different module version ID
-   needs a separately qualified declaration and removal run.
-3. In the disposable server's `BepInEx/config/io.zfolmt.Emberglass.cfg`, set
-   `Enabled = true` under `[DisposableBuffUninstall]`. For the tested Harvest
-   enrollment, set `Revision2Digest` to the exact retained
-   `PlannedRecipe.Digest`. An empty digest selects the fixed revision-5 fixture.
-4. Treat a build, declaration, owner, or save-order refusal as a stop. Accept a
-   cleaned export only after the server records clearance before autosave and
-   the autosave completes. Preserve the export and verify it on a separate
-   stock server with Emberglass and the consumer absent. Require a completed
-   stock autosave. If removal or stock reload fails, return to the matching
-   original profile and save from backup.
+Only the [private recovery procedure](../.codex/compatibility/F1050F24/README.md#planned-buff-uninstall)
+applies to these two enrollments. The public DLL cannot perform the removal.
 
 [Authoring a planned-removal declaration](API.md#experimental-planned-removal-declaration)
 
 ### Fresh and exact-legacy Blood Rage startup
 
-The candidate removes the built-in demo buff application. In server-only
+The private `1841c09` build removed the [original proof applier](testing/custom-prefab-lifecycle-proof.md). In server-only
 startup checks with Stone off, a fresh installation created no demo clone or
 manifest. An exact legacy entry registered before orphan cleanup and
 materialized one clone once its stock source was available. The manifest was
@@ -97,11 +87,11 @@ entry blocks orphan cleanup before destruction.
 
 ### Paired boot with the migrated Stone1 enrollment
 
-On the recorded candidate, the server loaded the saved Stone with its matching
+At `1841c09`, the server loaded the saved Stone with its matching
 consumer, retained 0.5.0 declaration, and original 0.4.0 `.pre-migration` backup.
 The paired client matched the signed Stone index and stock session before
 first Receive and displayed the saved Stone in slot 12. This was a save-free
-boot. [Historical Stone configuration and rollback](stone-startup-integration.md)
+boot. [Historical Stone configuration and rollback](testing/stone-startup-integration.md)
 
 ## Canonical flow
 
@@ -148,7 +138,7 @@ boot. [Historical Stone configuration and rollback](stone-startup-integration.md
 The Windows V Rising `1.1.15.101082` rehearsal paired fresh profiles with Stone
 off, then loaded a disposable Stone1 save on a same-host, server-first boot
 without saving or regranting the item. The matching consumer ran on the server
-only. [Historical pairing and profile instructions](stone-startup-integration.md)
+only. [Historical pairing and profile instructions](testing/stone-startup-integration.md)
 
 | Tested artifact | SHA-256 |
 | --- | --- |
@@ -167,21 +157,19 @@ successor DLL and Stone1 enrollment.
 
 ## 0.4.0 to 0.5.0 declaration upgrade for the tested Stone1 enrollment
 
-The tested upgrade used core
-`4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED` on both
-endpoints. Keep the matching consumer on the server and start with a disposable
-copy of the enrolled save and declaration. Use the server profile
-`stone-consumer-v1-migrate` and the paired client profile `stone-item-v1`.
-Preserve the upgraded declaration and the original `.pre-migration` backup.
+The [Stone1 migration procedure](testing/stone-startup-integration.md#stone1-declaration-upgrade)
+used core `4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED`
+on both endpoints. Preserve the upgraded declaration and original
+`.pre-migration` backup.
 
 The tested boot confirmed the saved item without a save or regrant. If protected
 startup refuses, restore the matching pre-upgrade core, consumer, profiles,
 trust files, declaration, and save before using the enrolled world again.
-[Historical Stone configuration and rollback](stone-startup-integration.md)
+[Historical Stone configuration and rollback](testing/stone-startup-integration.md)
 
 ## Historical 0.5.0 Bloodcraft/Eclipse compatibility
 
-The reproducible 0.5.0 ZIP `30AD994B…4C8CF22` passed the focused bridge check with core `4920EA37…3C55E2ED` on both endpoints. Bloodcraft 1.13.26 (patched diagnostic) accepted authenticated registration, and Eclipse 1.3.17 received config followed by progress before disconnect. See the [tested DLL hashes and closeout receipt](testing/bloodcraft-eclipse-bridge-proof.md#reproducible-050-zip).
+The reproducible 0.5.0 ZIP `30AD994Bâ€¦4C8CF22` passed the focused bridge check with core `4920EA37â€¦3C55E2ED` on both endpoints. Bloodcraft 1.13.26 (patched diagnostic) accepted authenticated registration, and Eclipse 1.3.17 received config followed by progress before disconnect. See the [tested DLL hashes and closeout receipt](testing/bloodcraft-eclipse-bridge-proof.md#reproducible-050-zip).
 
 ## Publication policy
 

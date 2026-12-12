@@ -27,10 +27,34 @@ Recompiling these files into a new core changes its identity.
 | Rebound Harvest rev2 manifest | `BFCD6FE9AA2D69DABF8DEFF75EAF49D7A2ABF3CCB7C0131192D9F344CB560B87` |
 
 The paired boot verified an **already migrated** Stone1 enrollment.
-[Historical play and recovery](../../../docs/stone-startup-integration.md) and
+[Historical play and recovery](../../../docs/testing/stone-startup-integration.md) and
 [operation-specific builds](../../../docs/release.md#050-planned-uninstall-for-the-tested-stone1-enrollment)
 distinguish migration, removal and play. Never substitute the play DLL for a
 different operation's pinned build. Keep the backup and any pending file.
+
+## Planned buff uninstall
+
+Use only the matched `1841c09` core and one of the two rebound manifests above.
+The [qualification record](../../../docs/release.md#planned-buff-uninstall-on-the-candidate-core)
+identifies the tested enrollments.
+
+1. Stop the game. Keep a verified backup of the original save, server profile,
+   loader configuration, retained `BepInEx/config/Emberglass/CustomPrefabs.json`,
+   and matching core and consumer DLLs together. Work on a disposable copy.
+2. Use the matching declaring build and retained manifest. Keep only the
+   matching Emberglass DLL in the disposable server's plugin directory and
+   keep the enrolled player offline. A core with a different module version ID
+   needs a separately qualified declaration and removal run.
+3. In the disposable server's `BepInEx/config/io.zfolmt.Emberglass.cfg`, set
+   `Enabled = true` under `[DisposableBuffUninstall]`. For the tested Harvest
+   enrollment, set `Revision2Digest` to the exact retained
+   `PlannedRecipe.Digest`. An empty digest selects the fixed revision-5 fixture.
+4. Treat a build, declaration, owner, or save-order refusal as a stop. Accept a
+   cleaned export only after the server records clearance before autosave and
+   the autosave completes. Preserve the export and verify it on a separate
+   stock server with Emberglass and the consumer absent. Require a completed
+   stock autosave. If removal or stock reload fails, return to the matching
+   original profile and save from backup.
 
 ## Operational paths retained here
 
@@ -44,11 +68,11 @@ different operation's pinned build. Keep the backup and any pending file.
 - SavedBuffUninstall selected the fixed revision 5 or delegated a revision 2
   digest to RetainedRootRecipe. SavedBuffPreRead verified the replayed clone.
   BuffRemovalGate guarded the owner, request, clearance, save and serialization
-  order. [Historical recovery](../../../docs/release.md#planned-buff-uninstall-on-the-candidate-core)
+  order. [Historical recovery](#planned-buff-uninstall)
   requires the exact declaring build, matching enrollment and verified stock
   reload. Original migration fixtures and rebound manifests are distinct.
 - CustomPrefabBuiltInProofDefinitions previously registered the exact legacy
-  Blood Rage entry. The public guard now refuses it even with Destroy policy.
+  [Blood Rage entry](../../../docs/testing/custom-prefab-lifecycle-proof.md). The public guard now refuses it even with Destroy policy.
   PlayerPresenceValidationProbe was an opt-in server subscriber. The observer
   and public events remain. ConfigDemo, MySettings and MySettingsSpec were
   explicitly experimental examples and have no observed supported callers.
@@ -90,5 +114,5 @@ profile with Stone enrollment, exact or conflicting legacy entry, and both
 isolated rebound buff entries exited with code 0x5A71. Repeating all three
 Stone profile cases with the recorded manifest, both declarations and a locked
 copy of the save above preserved every file hash. The guard has no save path
-input. This establishes its decision and process exit offline. Live loader
-timing and the paired bridge still require disposable runtime qualification.
+input. This establishes its decision and process exit offline. The [public candidate results](../../../docs/release.md#public-api-candidate)
+cover the separate live startup and bridge checks.

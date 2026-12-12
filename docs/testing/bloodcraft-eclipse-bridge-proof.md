@@ -117,6 +117,16 @@ The detailed receipt and raw log artifacts remain in the consumer-owned harness 
 
 ## Emberglass 0.5.0 focused bridge result
 
+### Public API candidate `f4de47e`
+
+Both endpoints used the [verified 0.5.0 candidate](../release.md#public-api-candidate)
+with core `C1342F046DF12E7B0A508989DD10951B2583BEACB0EEFE29A891B0DB46F5D54A`.
+The Bloodcraft 1.13.26 diagnostic and Eclipse 1.3.17 DLLs matched the consumer
+hashes in the [earlier ZIP rehearsal](#reproducible-050-zip). Bloodcraft accepted
+authenticated registration. Eclipse received config followed by progress
+without chat fallback. After disconnect, the runner verified restoration of
+69 profile files and both loader logs and released all three locks.
+
 ### Reproducible 0.5.0 ZIP
 
 The server and client both loaded core `4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED` from ZIP `30AD994BF6CA04BDD266C07F144902296B68D5BEF0B7ACDE5D58A131D4C8CF22`. The consumer pins were Bloodcraft 1.13.26 (patched diagnostic, `51B0326073427C600B8EDAF347A5E34BD171E1FD6AC1E6A5F5A0AA98F740DCDF`) on the server and Eclipse 1.3.17 (`A14EC031C176C0C2A3167CDC48026009C081CA71F7CCFDC6F99E928BD116D7C3`) on the client.
