@@ -24,6 +24,8 @@ internal static class CustomPrefabRegistry
 
         lock (Gate)
         {
+            if (PrefabOffers.Owns(registration.GeneratedPrefabGuid))
+                throw new InvalidOperationException("Generated prefab GUID belongs to a declared recipe.");
             RegistrationsByGeneratedPrefabGuid[registration.GeneratedPrefabGuid] = registration;
             if (editPlan.IsEmpty)
             {
@@ -44,6 +46,11 @@ internal static class CustomPrefabRegistry
         {
             return EditPlansByGeneratedPrefabGuid.TryGetValue(generatedPrefabGuid, out editPlan);
         }
+    }
+
+    internal static void ForgetPlainClone(int id)
+    {
+        lock (Gate) RegistrationsByGeneratedPrefabGuid.Remove(id);
     }
 
     public static void ClearForTesting()

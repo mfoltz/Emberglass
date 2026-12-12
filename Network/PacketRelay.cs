@@ -175,7 +175,6 @@ internal static class PacketRelay
         if (VWorld.IsClient)
         {
             InitializeClientSignatureKeys();
-            ModuleRegistry.Subscribe<ClientHandshake>(OnClientReady);
         }
 
         Register<ClientHandshake>(Direction.Serverbound, (u, o) => OnClientHandshake(u));
@@ -494,12 +493,14 @@ internal static class PacketRelay
         }
 
     }
-    static void OnClientReady(ClientHandshake handshake)
+    internal static bool ClientTransportInitialized => _initialized;
+
+    internal static void StartClientHandshake(EntityManager manager, Entity userEntity, Entity character, NetworkId receiver, User user)
     {
-        User localUser = VWorld.LocalUser.GetUser();
-        ResetClientHandshakeState(GetPlatformId(localUser), "client handshake start");
+        ResetClientHandshakeState(GetPlatformId(user), "client handshake start");
         VWorld.Log.LogInfo("[VNetwork.Handshake] client module ready; sending handshake start.");
-        SendHandshakePacketFromClient(localUser, handshake);
+        SendUnsignedHandshakePacket(user, new ClientHandshake(), (_, packet) =>
+            Bootstrapper.WriteClientPacket(manager, userEntity, character, receiver, packet));
     }
     static void OnClientHandshake(User user)
     {
@@ -1309,6 +1310,7 @@ internal static class PacketRelay
     /// <param name="steamId">SteamId to clean up.</param>
     static void CleanupUserHandshakeState(ulong steamId)
     {
+        Emberglass.CustomPrefabs.PrefabOffers.Disconnected(steamId);
         if (_netBuffers.TryRemove(steamId, out var senderBuffers))
         {
             senderBuffers.Clear();
@@ -1350,7 +1352,7 @@ internal static class PacketRelay
     /// </summary>
     /// <param name="steamId">Optional platform identifier for per-user ECDH cleanup.</param>
     /// <param name="reason">Concise diagnostic reason.</param>
-    static void ResetClientHandshakeState(ulong? steamId, string reason)
+    internal static void ResetClientHandshakeState(ulong? steamId, string reason)
     {
         bool hadSessionState = _clientHandshakeComplete
             || _hmac != null

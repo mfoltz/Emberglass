@@ -18,6 +18,7 @@ internal class Plugin : BasePlugin
     }
     public override void Load()
     {
+        CustomPrefabs.OwnedPrefabStartup.CheckBeforeLoad();
         Logger.LogInfo("Entering plugin load.");
         Transference.ConfigureTransferSettings(VShareTransferSettings.Bind(Config));
         GameBootstrapPatch.Initialize();

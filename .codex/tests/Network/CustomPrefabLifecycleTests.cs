@@ -103,31 +103,6 @@ public sealed class CustomPrefabLifecycleTests
     }
 
     [Fact]
-    public void BuiltInProofDefinitions_RegisterBloodRageMirrorSeed()
-    {
-        try
-        {
-            CustomPrefabBuiltInProofDefinitions.Register();
-
-            CustomPrefabRegistration Registration = Assert.Single(CustomPrefabRegistry.ActiveRegistrations);
-            Assert.Equal(CustomPrefabBuiltInProofDefinitions.BloodRageProviderId, Registration.ProviderId);
-            Assert.Equal(-491593410, Registration.SourcePrefabGuid);
-            Assert.Equal("AB_Blood_BloodRage_Buff_EmberglassProof", Registration.GeneratedAssetName);
-            Assert.True(Registration.ClientSyncRequired);
-            Assert.Equal(CustomPrefabCleanupPolicy.Destroy, Registration.CleanupPolicy);
-            Assert.True(CustomPrefabRegistry.TryGetEditPlan(
-                Registration.GeneratedPrefabGuid,
-                out CustomPrefabEditPlan EditPlan));
-            Assert.Equal("blood-rage-proof-edits", EditPlan.Name);
-            Assert.Equal(1, EditPlan.Count);
-        }
-        finally
-        {
-            CustomPrefabRegistry.ClearForTesting();
-        }
-    }
-
-    [Fact]
     public void MirrorRecipePacket_RoundTripsAndStaysSmall()
     {
         CustomPrefabRegistration Registration = CustomPrefabRegistration.Create(new(
@@ -231,6 +206,28 @@ public sealed class CustomPrefabLifecycleTests
         }
     }
 
+    [Theory]
+    [InlineData("CleanupPolicy")]
+    [InlineData("SourcePrefabGuid")]
+    [InlineData("ClientSyncRequired")]
+    public void ManifestStore_RequiresExplicitRetainedFields(string field)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        try
+        {
+            CustomPrefabManifestStore store = new(path);
+            store.RecordRegistration(CustomPrefabRegistration.Create(new(
+                ProviderId: "proof.provider", SourcePrefabGuid: -491593410, GeneratedAssetName: "Proof",
+                ClientSyncRequired: false, CleanupPolicy: CustomPrefabCleanupPolicy.Quarantine)));
+            var document = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path));
+            Assert.True(document!["Entries"]![0]!.AsObject().Remove(field));
+            File.WriteAllText(path, document.ToJsonString());
+            Assert.False(store.TryLoad(out var manifest, out _));
+            Assert.Null(manifest);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void CleanupPlanner_SelectsManifestKnownPrefabIdsAbsentFromActiveRegistry()
     {
@@ -289,7 +286,7 @@ public sealed class CustomPrefabLifecycleTests
     }
 
     [Fact]
-    public void ManifestStore_InvalidJsonReturnsEmptyManifest()
+    public void ManifestStore_InvalidJsonBlocksRegistrationAndPreservesOriginalBytes()
     {
         string ManifestPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
         try
@@ -297,9 +294,11 @@ public sealed class CustomPrefabLifecycleTests
             File.WriteAllText(ManifestPath, "{ invalid json");
             CustomPrefabManifestStore Store = new(ManifestPath);
 
-            CustomPrefabManifest Manifest = Store.Load();
-
-            Assert.Empty(Manifest.Entries);
+            Assert.Throws<InvalidDataException>(() => Store.Load());
+            Assert.Throws<InvalidDataException>(() => Store.RecordRegistration(CustomPrefabRegistration.Create(new(
+                ProviderId: "proof.provider", SourcePrefabGuid: -491593410, GeneratedAssetName: "Proof",
+                ClientSyncRequired: false, CleanupPolicy: CustomPrefabCleanupPolicy.Destroy))));
+            Assert.Equal("{ invalid json", File.ReadAllText(ManifestPath));
         }
         finally
         {
@@ -342,34 +341,10 @@ public sealed class CustomPrefabLifecycleTests
             CustomPrefabMirrorCoordinator.ShouldRetryClientMirrorRegistration(reason, attempt, maxAttempts));
     }
 
-    [Theory]
-    [InlineData(true, true, true, true, true, true, false, true)]
-    [InlineData(false, true, true, true, true, true, false, false)]
-    [InlineData(true, false, true, true, true, true, false, false)]
-    [InlineData(true, true, false, true, true, true, false, false)]
-    [InlineData(true, true, true, false, true, true, false, false)]
-    [InlineData(true, true, true, true, true, false, false, false)]
-    [InlineData(true, true, true, true, false, false, false, true)]
-    [InlineData(true, true, true, true, true, true, true, false)]
-    public void ProofBuffApplier_WaitsForCharacterRegistrationServerPrefabAndMirrorAck(
-        bool enabled,
-        bool hasCharacter,
-        bool hasRegistration,
-        bool serverPrefabRegistered,
-        bool clientSyncRequired,
-        bool clientMirrorSucceeded,
-        bool alreadyApplied,
-        bool expected)
+    [Fact]
+    public void ShippingAssembly_ExcludesProofBuffApplier()
     {
-        Assert.Equal(
-            expected,
-            CustomPrefabProofBuffApplier.CanAttemptApply(
-                enabled,
-                hasCharacter,
-                hasRegistration,
-                serverPrefabRegistered,
-                clientSyncRequired,
-                clientMirrorSucceeded,
-                alreadyApplied));
+        var assembly = typeof(OwnedPrefabStartup).Assembly;
+        Assert.Null(assembly.GetType("Emberglass.CustomPrefabs.CustomPrefabProofBuffApplier"));
     }
 }

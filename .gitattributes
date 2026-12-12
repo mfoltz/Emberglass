@@ -1,2 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep packaged text identical across checkout line-ending settings.
+/README.md text eol=lf
+/CHANGELOG.md text eol=lf
+/manifest.json text eol=lf

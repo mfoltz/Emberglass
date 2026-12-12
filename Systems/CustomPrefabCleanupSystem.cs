@@ -50,7 +50,7 @@ public sealed class CustomPrefabCleanupSystem : SystemBase
 
     void RunCleanup()
     {
-        CustomPrefabManifest manifest = CustomPrefabManifestStore.Default.Load();
+        var manifest = OwnedPrefabStartup.CheckBeforeWorld();
         if (manifest.Entries.Count == 0)
         {
             VWorld.Log.LogInfo("[CustomPrefabs.Cleanup] Manifest empty; no custom prefab cleanup needed.");

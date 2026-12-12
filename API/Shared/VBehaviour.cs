@@ -106,6 +106,7 @@ public class VBehaviour : MonoBehaviour
     void Update()
     {
         MainThreadInvoker?.Drain();
+        Client.ClientModules.ConnectionModules.ClientHandshakeModule.RetryPendingAssignment();
     }
     void OnDestroy()
     {

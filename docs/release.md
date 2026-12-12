@@ -4,6 +4,95 @@ Emberglass follows the Vampire Reference Assemblies Thunderstore packaging workf
 
 Bloodcraft is the current concrete CI precedent for Thunderstore publication. Its release workflow proves the preferred shape: validate canonical version metadata, select an existing GitHub Release tag, download the already-built release artifact, and publish that artifact with `tcli`.
 
+## GitHub pre-release 0.5.0
+
+Run the Build workflow manually on the candidate branch to build the ZIP, verify the archive and embedded core pins, and retain `Emberglass-0.5.0-pre.zip` as a run artifact. The GitHub pre-release job uses the same packaging helper. The ZIP contains `Emberglass.dll`, `manifest.json`, `README.md`, `CHANGELOG.md`, and `icon.png`. Install external consumers separately.
+
+Thunderstore publication is deferred for 0.5.0. The manual Thunderstore job expects loose release assets and an earlier core pin. Skip the Thunderstore rehearsal and publication steps below for this candidate.
+
+### Public API candidate
+
+Verified Windows artifacts for `f4de47e`
+
+| File | SHA-256 |
+| --- | --- |
+| Emberglass.dll | `C1342F046DF12E7B0A508989DD10951B2583BEACB0EEFE29A891B0DB46F5D54A` |
+| Emberglass-0.5.0-pre.zip | `FAB598ABE92C48C9B5033D755F168C57849A20421A4FD937E7BEB962C3E39E2C` |
+
+The DLL module version ID is `94bd9881-6d38-4974-812a-cfeb1213cdb1`.
+The [hosted build](https://github.com/mfoltz/Emberglass/actions/runs/49008111590)
+reproduced the five-entry ZIP from committed assets byte for byte.
+All 295 API and network tests passed.
+
+On Windows, fresh startup created no demo clone or manifest. Join and reconnect
+each produced a distinct authenticated offer, matching client readback and one
+readiness notice. The [enabled bridge](testing/bloodcraft-eclipse-bridge-proof.md#public-api-candidate-f4de47e)
+delivered config and progress without chat fallback.
+
+Seven disposable servers stopped with `0x5A71` before cleanup or persistence.
+With the old Stone profile, profile off or profile missing, the locked Stone1
+save, manifest, declaration and rollback copy stayed unchanged. The other four
+checks used manifests alone for exact and conflicting legacy Blood Rage entries
+and the revision 5 and revision 2 buff enrollments. All four manifests stayed
+unchanged. These results apply to the binaries above.
+
+### Historical private compatibility baseline
+
+The procedures and live results below describe earlier builds. The public DLL
+does not run Stone, register legacy demo buffs or remove saved buffs. Preserve
+the complete original installation and world. See the
+[compatibility inventory and recovery notes](../.codex/compatibility/F1050F24/README.md).
+
+The Windows baseline at `1841c09` has core SHA-256
+`F1050F240CC9339BC489AB2E3DD89E905573417A33D9C1CD8952090A118A0C13`
+and module version ID `1014773e-eec2-4ef0-90f7-b4e815c2fbc9`.
+
+### Stock-root recipes on join and reconnect
+
+An independent server-only author used `PrefabRecipe.DeclareStockRoot` with a
+supported stock component and ordered buffer. The client verified the clone
+on the first join and again on reconnect. Each connection received one
+readiness notification tied to its own offer.
+
+### Planned buff uninstall on the candidate core
+
+On Windows V Rising server build `1.1.15.0-r101082-b2`, the private `1841c09` core
+passed planned uninstall for two saved enrollments whose retained declarations
+were rebound to its module version ID.
+
+- `example.plainclone` revision 5 with one enrolled Blood Rage buff.
+- HarvestAuthor (`example.harvest`) revision 2 with one buff on its unique offline owner.
+
+In each test, with the consumer absent, the server requested removal once,
+verified clearance before the first autosave, and preserved the cleaned save.
+A separate stock server loaded those exact bytes with Emberglass and the
+consumer absent and completed one autosave. Both results are specific to the
+recorded core and saved enrollments.
+
+#### Operator procedure for a tested enrollment
+
+Only the [private recovery procedure](../.codex/compatibility/F1050F24/README.md#planned-buff-uninstall)
+applies to these two enrollments. The public DLL cannot perform the removal.
+
+[Authoring a planned-removal declaration](API.md#experimental-planned-removal-declaration)
+
+### Fresh and exact-legacy Blood Rage startup
+
+The private `1841c09` build removed the [original proof applier](testing/custom-prefab-lifecycle-proof.md). In server-only
+startup checks with Stone off, a fresh installation created no demo clone or
+manifest. An exact legacy entry registered before orphan cleanup and
+materialized one clone once its stock source was available. The manifest was
+preserved byte for byte. Offline coverage verifies that a conflicting legacy
+entry blocks orphan cleanup before destruction.
+
+### Paired boot with the migrated Stone1 enrollment
+
+At `1841c09`, the server loaded the saved Stone with its matching
+consumer, retained 0.5.0 declaration, and original 0.4.0 `.pre-migration` backup.
+The paired client matched the signed Stone index and stock session before
+first Receive and displayed the saved Stone in slot 12. This was a save-free
+boot. [Historical Stone configuration and rollback](testing/stone-startup-integration.md)
+
 ## Canonical flow
 
 1. Keep repo-local version metadata aligned:
@@ -44,6 +133,44 @@ Bloodcraft is the current concrete CI precedent for Thunderstore publication. It
 7. Create a GitHub Release artifact from the same commit and binary hash intended for public release.
 8. Publish to Thunderstore from the existing GitHub Release artifact through a manual CI workflow, not from an ad hoc local upload.
 
+## 0.5.0 Stone fresh-install qualification
+
+The Windows V Rising `1.1.15.101082` rehearsal paired fresh profiles with Stone
+off, then loaded a disposable Stone1 save on a same-host, server-first boot
+without saving or regranting the item. The matching consumer ran on the server
+only. [Historical pairing and profile instructions](testing/stone-startup-integration.md)
+
+| Tested artifact | SHA-256 |
+| --- | --- |
+| `Emberglass-0.5.0.zip` | `2CD258BDFC5A1C1B359838926C8C4754CECF4D4B9E19651A9C9FDBA821B19831` |
+| Packaged `Emberglass.dll` | `2AA23423E0D065ECD191B798E976BABE1727B407914AC80CCAEA235722D55604` |
+| Separate `StoneConsumer.dll` | `5324B2CE5DC28EC6AE854379667BFEAD92668BB8AEB7B1197E2F3803D7DE1CCB` |
+
+## 0.5.0 planned uninstall for the tested Stone1 enrollment
+
+A separate successor server DLL
+(`6814D0B45E8A473BC02553FBEA1E311FFB14B29634FF9F37D27816FE93A349FC`)
+qualified removal of the single saved Stone on a disposable copy, with the
+consumer absent and the enrolled player offline. Stock loaded the exact
+cleaned export and completed one autosave. This result applies to that
+successor DLL and Stone1 enrollment.
+
+## 0.4.0 to 0.5.0 declaration upgrade for the tested Stone1 enrollment
+
+The [Stone1 migration procedure](testing/stone-startup-integration.md#stone1-declaration-upgrade)
+used core `4920EA3719DE833F80A8203CB03847346BA8B74DADF897279E8135E63C55E2ED`
+on both endpoints. Preserve the upgraded declaration and original
+`.pre-migration` backup.
+
+The tested boot confirmed the saved item without a save or regrant. If protected
+startup refuses, restore the matching pre-upgrade core, consumer, profiles,
+trust files, declaration, and save before using the enrolled world again.
+[Historical Stone configuration and rollback](testing/stone-startup-integration.md)
+
+## Historical 0.5.0 Bloodcraft/Eclipse compatibility
+
+The reproducible 0.5.0 ZIP `30AD994Bâ€¦4C8CF22` passed the focused bridge check with core `4920EA37â€¦3C55E2ED` on both endpoints. Bloodcraft 1.13.26 (patched diagnostic) accepted authenticated registration, and Eclipse 1.3.17 received config followed by progress before disconnect. See the [tested DLL hashes and closeout receipt](testing/bloodcraft-eclipse-bridge-proof.md#reproducible-050-zip).
+
 ## Publication policy
 
 - The public release promise is the networking beta centered on `VNetwork`.
@@ -67,7 +194,7 @@ cannot.
 
 - Review the manual Emberglass release workflow in `.github/workflows/release.yml` after the final package artifact exists.
 - Run one final network test pass and package rehearsal from the exact release commit.
-- Rerun the Bloodcraft/Eclipse enabled bridge proof only if the release commit or release DLL changes after the 2026-05-13 green proof recorded in `docs/testing/bloodcraft-eclipse-bridge-proof.md`.
+- Recheck the [focused bridge result](testing/bloodcraft-eclipse-bridge-proof.md#emberglass-050-focused-bridge-result) if the release commit or any tested DLL changes.
 - Confirm the generated package zip hash matches the binary and receipt intended for upload.
 - Keep `VEvents`, `VSystemBase`, detour helpers, config/menu/keybind helpers, and VShare outside the headline stable promise unless later proof promotes them.
 

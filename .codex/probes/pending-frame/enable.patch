@@ -1,0 +1,84 @@
+--- a/API/Client/Modules.cs
++++ b/API/Client/Modules.cs
+@@ -101,6 +101,7 @@
+             }
+             static void ClearSession()
+             {
++                PendingFrameSnapshot.Close();
+                 _pendingWorld = null;
+                 _pendingUser = Entity.Null;
+                 _originalAssignment = 0;
+@@ -116,12 +117,35 @@
+                 return current != null && current.IsCreated && current.SequenceNumber == world.SequenceNumber;
+             }
+ 
+-            internal static void RetryPendingAssignment()
+-            {
+-                if (!_pendingWorld.HasValue || !VWorld.IsClient) return;
++            internal static int EnterPendingFrame()
++            {
++                int assignment = _originalAssignment;
++                if (assignment != 0 && _pendingWorld.HasValue)
++                {
++                    PendingFrameSnapshot.Enter();
++                    return assignment;
++                }
++                return 0;
++            }
++
++            internal static void RetryPendingAssignment(int frameAssignment)
++            {
++                bool observed = frameAssignment != 0 && frameAssignment == _originalAssignment;
++                if (!_pendingWorld.HasValue || !VWorld.IsClient)
++                {
++                    if (observed) PendingFrameSnapshot.Publish(PendingFrameSnapshot.NotClient);
++                    else if (frameAssignment != 0 && !_pendingWorld.HasValue)
++                        PendingFrameSnapshot.Publish(PendingFrameSnapshot.EndedDuringDrain);
++                    return;
++                }
+                 var world = WorldUtility.FindClientWorld();
+-                if (world != null && world.IsCreated && world.SequenceNumber == _pendingWorld.Value)
+-                    TryStart(world, _pendingUser);
++                if (world == null || !world.IsCreated || world.SequenceNumber != _pendingWorld.Value)
++                {
++                    if (observed) PendingFrameSnapshot.Publish(PendingFrameSnapshot.ResultBase + (byte)HandshakeCheck.WrongWorld);
++                    return;
++                }
++                var check = TryStart(world, _pendingUser);
++                if (observed) PendingFrameSnapshot.Publish((byte)(PendingFrameSnapshot.ResultBase + (byte)check));
+             }
+ 
+             static HandshakeCheck TryStart(World world, Entity assigned, int assignmentReceipt = 0)
+@@ -142,6 +166,7 @@
+                 {
+                     _pendingReceipt = assignmentReceipt;
+                     _originalAssignment = assignmentReceipt;
++                    PendingFrameSnapshot.Begin(sequence, assignmentReceipt, assigned.Index, assigned.Version);
+                     VWorld.Log.LogInfo($"[VNetwork.Assignment] seq={assignmentReceipt} world={sequence} user={assigned.Index},{assigned.Version}");
+                     VWorld.Log.LogInfo($"[VNetwork.Pending] assignment={assignmentReceipt} stored=true");
+                 }
+@@ -165,7 +190,11 @@
+                 if (linkedCharacter != character) return HandshakeCheck.CharacterLinkMismatch;
+                 var owner = manager.GetComponentData<PlayerCharacter>(character).UserEntity;
+                 if (owner != Entity.Null && owner != local)
++                {
++                    if (_originalAssignment != 0)
++                        PendingFrameSnapshot.RecordOwnerMismatch(character.Index, character.Version, owner.Index, owner.Version);
+                     return HandshakeCheck.OwnerMismatch;
++                }
+ 
+                 var receiver = manager.GetComponentData<NetworkId>(local);
+                 int originalAssignment = _originalAssignment;
+--- a/API/Shared/VBehaviour.cs
++++ b/API/Shared/VBehaviour.cs
+@@ -105,8 +105,9 @@
+     }
+     void Update()
+     {
++        int assignment = Client.ClientModules.ConnectionModules.ClientHandshakeModule.EnterPendingFrame();
+         MainThreadInvoker?.Drain();
+-        Client.ClientModules.ConnectionModules.ClientHandshakeModule.RetryPendingAssignment();
++        Client.ClientModules.ConnectionModules.ClientHandshakeModule.RetryPendingAssignment(assignment);
+     }
+     void OnDestroy()
+     {

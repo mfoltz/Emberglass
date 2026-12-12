@@ -21,7 +21,6 @@ internal static class GameBootstrapPatch
         {
             if (VWorld.IsServer)
             {
-                CustomPrefabBuiltInProofDefinitions.Register();
                 VWorld.Log.LogInfo("[GameBootstrapPatch] Registering server observer systems.");
                 ObserverSystemRegistry.RegisterAll();
                 VWorld.Log.LogInfo("[GameBootstrapPatch] Server observer registration returned.");
@@ -91,13 +90,7 @@ internal static class GameBootstrapPatch
         }
 
         RequestResponse.Uninitialize();
-        CustomPrefabProofBuffApplier.Uninitialize();
         CustomPrefabMirrorCoordinator.Uninitialize();
-
-        if (VWorld.IsServer)
-        {
-            PlayerPresenceValidationProbe.Uninitialize();
-        }
 
         VEvents.ModuleRegistry.Uninitialize();
     }
@@ -127,8 +120,6 @@ internal static class GameBootstrapPatch
             VWorld.Log.LogInfo("[GameBootstrapPatch] VShare initialization returned.");
             VWorld.Log.LogInfo("[GameBootstrapPatch] Server-side runtime module initialization returned.");
             Players.Initialize();
-            PlayerPresenceValidationProbe.Initialize();
-            CustomPrefabProofBuffApplier.Initialize();
         }
 
         if (VWorld.IsClient)

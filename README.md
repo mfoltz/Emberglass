@@ -4,14 +4,21 @@ Emberglass is a networking beta for [V Rising](https://playvrising.com/) mods bu
 
 ## Project Overview
 
-The beta is being prepared for [Thunderstore][thunderstore] and GitHub Releases and currently focuses on:
+Emberglass 0.5.0 targets a GitHub pre-release. Thunderstore publication is deferred.
 
-* Typed packet networking via `VNetwork`; see [Networking Examples](docs/networking-examples.md) for primitive-first guidance.
+* Typed packet networking via `VNetwork`; see [Networking Examples](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/networking-examples.md) for primitive-first guidance.
 * Authenticated handshake setup with a client-side trust-on-first-use pin, plus an advanced explicit server public-key override.
 * Runtime plugin sharing of preloaded mods from servers to clients.
 * Custom keybind and menu option helpers.
+* Experimental `PrefabRecipe.DeclareStockRoot` for server-only mods. A client running Emberglass verifies the declared component and ordered buffer edits before the author receives `ClientReady`. [Supported layouts and example](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/API.md#stock-root-recipes-experimental)
 
 For this beta, `VNetwork` is the headline stable public surface. Other APIs remain useful, but consumers should treat them according to the stability labels in the API inventory instead of assuming the whole assembly has the same release promise.
+
+## Existing custom prefab worlds
+
+This build supports public recipe declarations. Private play profiles and removal rehearsals require their original builds. Before changing an enrolled installation, stop the game and keep the world, profiles, trust files, manifest, declarations, backups, and matching core and consumer DLLs together.
+
+If Emberglass refuses startup, restore that complete set. Deleting a declaration, disabling Emberglass, or switching profiles can leave saved entities without their provider. Only use a verified clean export for a world that has already completed removal.
 
 ## Networking Beta
 
@@ -21,10 +28,10 @@ Emberglass automatically generates and persists a server trust identity and P-25
 
 Legacy transport paths exist for compatibility with older consumer builds, but new integrations should prefer `VNetwork`.
 
-See the [API inventory](docs/API.md) for the current public surface and stability labels.
-See the [SystemBase foundation posture](docs/systembase.md) for the experimental ECS helper boundary.
-See the [Release Flow](docs/release.md) for the Thunderstore/GitHub release posture and metadata gates.
-See the [Bloodcraft/Eclipse bridge proof runbook](docs/testing/bloodcraft-eclipse-bridge-proof.md) for the current manual end-to-end networking proof shape.
+See the [API inventory](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/API.md) for the current public surface and stability labels.
+See the [SystemBase foundation posture](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/systembase.md) for the experimental ECS helper boundary.
+See the [Release Flow](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/release.md) for the Thunderstore/GitHub release posture and metadata gates.
+See the [Bloodcraft/Eclipse bridge proof runbook](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/testing/bloodcraft-eclipse-bridge-proof.md) for the current manual end-to-end networking proof shape.
 
 ## Live Settings Snapshots
 
@@ -57,7 +64,7 @@ Emberglass stages server-local mods from the following folders on disk:
 * `BepInEx/config/Server` for clientbound packages the server shares with connecting clients.
 * `BepInEx/config/ServerConfigs/<PluginKey>` for optional config files that travel with a matching shared mod.
 
-See the [VShare guide](docs/vshare.md) for the full request/consent flow and staging details.
+See the [VShare guide](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/vshare.md) for the full request/consent flow and staging details.
 
 ### Supported File Types & Naming
 

@@ -25,6 +25,7 @@ public sealed class CustomPrefabRegistrationSystem : SystemBase
 
         try
         {
+            PrefabOffers.CloseDeclarations();
             _attempts++;
             IReadOnlyList<CustomPrefabRegistration> activeRegistrations = CustomPrefabRegistry.ActiveRegistrations;
             int activeRegistrationCount = activeRegistrations.Count;
@@ -45,6 +46,7 @@ public sealed class CustomPrefabRegistrationSystem : SystemBase
                     out _))
                 {
                     _registeredGeneratedPrefabGuids.Add(registration.GeneratedPrefabGuid);
+                    PrefabOffers.ServerRegistered(registration.GeneratedPrefabGuid);
                     registeredCount++;
                 }
             }

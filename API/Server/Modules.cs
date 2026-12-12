@@ -87,9 +87,15 @@ public static class ServerModules
 
                     var client = __instance._ApprovedUsersLookup[userIndex];
 
-                    if (!client.HasPlayerInfo(out var playerInfo))
+                    var userEntity = client.UserEntity;
+                    if (!userEntity.TryGetComponent(out User user) || !user.IsConnected)
                     {
                         return;
+                    }
+
+                    if (!SteamIdPlayerInfoCache.TryGetValue(user.PlatformId, out var playerInfo))
+                    {
+                        playerInfo = CreatePlayerInfo(userEntity, user);
                     }
 
                     _instance?.Raise(new UserConnected { PlayerInfo = playerInfo });

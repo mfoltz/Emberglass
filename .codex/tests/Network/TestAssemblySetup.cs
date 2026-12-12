@@ -15,6 +15,12 @@ public sealed class TestAssemblySetup
     [ModuleInitializer]
     public static void InitializeAssemblyStubs()
     {
+        var role = Environment.GetEnvironmentVariable(StockFixtureProcess.Role);
+        if (role is "server" or "client")
+        {
+            foreach (var name in new[] { "Stunlock.Core", "ProjectM.Shared" })
+                System.Reflection.Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, "stock-fixture", role, name + ".dll"));
+        }
         StubAssemblyResolver.Initialize();
     }
 

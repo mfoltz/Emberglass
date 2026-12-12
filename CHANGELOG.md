@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.5.0
+
+- Added experimental `PrefabRecipe.DeclareStockRoot`. Server-only mods can ensure, set or remove supported stock components and buffers on a prefab root. Clients read back the clone, including buffer presence and element order, before connection-specific readiness. [Builder API](https://github.com/mfoltz/Emberglass/blob/37c88d415b04a77486ac4ce66524421800463b47/docs/API.md#stock-root-recipes-experimental)
+- Kept the existing plain clone, buff edit, six-operation builder and planned-removal declaration APIs. The public core checks retained declarations before registration and cleanup.
+- Moved private play and removal tools out of the package. Startup refuses retired enrollments and conflicting retained declarations. Restore the matching installation and world together if refused.
+- Removed the optional player presence logger and the experimental sample types `ConfigDemo`, `MySettings` and `MySettingsSpec`. Player presence events and the supporting configuration API remain available.
+
 ## v0.4.0
 
 - Added optional VShare companion configs that arrive with matching shared mods before hotload. VShare preserves unmanaged and locally edited configs.
